@@ -22,6 +22,7 @@ export type TouchInputState = Readonly<{
   subscribeConnection: (listener: () => void) => () => void;
   requestAction: (action: GameplayAction) => void;
   subscribeAction: (action: GameplayAction, listener: GameplayActionListener) => () => void;
+  subscribeClear: (listener: () => void) => () => void;
   clear: () => void;
 }>;
 
@@ -54,6 +55,7 @@ export function createTouchInputState(): TouchInputState {
     reload: new Set(),
   };
   const connectionListeners = new Set<() => void>();
+  const clearListeners = new Set<() => void>();
   const notifyConnection = () => {
     for (const listener of connectionListeners) listener();
   };
@@ -107,12 +109,17 @@ export function createTouchInputState(): TouchInputState {
         notifyConnection();
       };
     },
+    subscribeClear: (listener) => {
+      clearListeners.add(listener);
+      return () => clearListeners.delete(listener);
+    },
     clear: () => {
       movementX = 0;
       movementZ = 0;
       lookX = 0;
       lookY = 0;
       jumpRequested = false;
+      for (const listener of clearListeners) listener();
     },
   };
 }

@@ -107,6 +107,15 @@ it('rejects early touch releases and restores aim pad readiness on the first eli
       expect(aim).toHaveAccessibleDescription(status);
     };
 
+    const stick = screen.getByTestId('mobile-movement');
+    const releaseStick = () => {
+      const touch = { pointerType: 'touch', pointerId: 2, button: 0, clientX: 36, clientY: 36 };
+      fireEvent.pointerDown(stick, touch);
+      fireEvent.pointerMove(stick, { ...touch, clientX: 62 });
+      fireEvent.pointerUp(stick, { ...touch, clientX: 62 });
+    };
+
+    releaseStick();
     expectWeapon(10, 'Ready');
     tap();
     expectWeapon(9, 'Wait');
@@ -118,6 +127,15 @@ it('rejects early touch releases and restores aim pad readiness on the first eli
     expectWeapon(9, 'Ready');
     tap();
     expectWeapon(8, 'Wait');
+    releaseStick();
+    expectWeapon(8, 'Reloading');
+    frameAt(800);
+    releaseStick();
+    tap();
+    frameAt(1469);
+    expectWeapon(8, 'Reloading');
+    frameAt(1470);
+    expectWeapon(10, 'Ready');
   } finally {
     vi.restoreAllMocks();
     await act(async () => root.unmount());

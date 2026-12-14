@@ -1,7 +1,7 @@
 export const TOUCH_CONTROLS = [
   ['Drag stick', 'Move'],
   ['Drag right side', 'Aim'],
-  ['Tap stick', 'Reload'],
+  ['Lift or tap stick', 'Reload'],
   ['Tap right side', 'Fire'],
   ['Jump', 'Jump'],
   ['Pause', 'Pause'],

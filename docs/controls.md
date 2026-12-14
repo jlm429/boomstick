@@ -12,20 +12,22 @@ shows touch controls instead. Touch play starts without pointer lock.
 - Drag in the right-side aiming area, including the **Aim** pad, to turn the view under the
   fixed crosshair. A quick tap anywhere in that area fires once at the crosshair. If you're
   already dragging, lift your thumb before tapping.
-- Drag the **Move** stick to move. Push farther from its center to move faster. The inner 12%
-  of stick travel ignores drift. Tap anywhere on the stick to reload without moving.
+- Drag the **Move** stick to move. Push farther from its center to move faster. Lift to stop
+  and reload, or tap the stick to reload while standing still. You can move again immediately,
+  even while reloading. The stick ignores the first 3 CSS pixels of finger drift on contact,
+  then tracks distance from the center with a 12% dead zone.
 - Use both thumbs together. You can move while firing or aim while reloading. Each surface
   follows one finger until it lifts or loses capture. Jump and Pause have their own buttons.
 
-A quick tap ends within 220 milliseconds and stays within 10 CSS pixels of its starting point,
+A firing tap ends within 220 milliseconds and stays within 10 CSS pixels of its starting point,
 including on release. Both limits are inclusive. Moving farther starts a drag immediately and
 rules out a tap, even if you slide back. Aiming skips the first 10 pixels once, then follows
-small corrections in any direction. Holding still past the time limit does nothing. Neither
-action repeats. Cancellation, lost capture, focus loss, hiding the tab, pause and restart
-discard pending taps. With either pad focused, use Enter or Space for its tap action.
+small corrections in any direction. Holding still past the time limit won't fire. The left stick
+has no time limit. Neither action repeats. Cancellation, lost capture, focus loss, hiding the tab,
+pause and restart discard pending gestures. With either pad focused, use Enter or Space for its tap action.
 
 **Loading** means the controls are still connecting. **Ready** means you can shoot. **Wait**
-marks the 320 ms cooldown between shots. **Empty** calls for a tap on the stick, and **Reloading**
+marks the 320 ms cooldown between shots. **Empty** calls for a release or tap on the stick, and **Reloading**
 lasts until the magazine refills. If you release too early, the game won't fire automatically
 when it becomes ready.
 
@@ -53,7 +55,7 @@ encounter and resume the selected control mode for a fresh run.
 | -------------------- | -------------------------- |
 | Enter Arena / Resume | Start or resume touch play |
 | Drag the left stick  | Move                       |
-| Tap the left stick   | Reload the magazine        |
+| Lift or tap stick    | Reload the magazine        |
 | Drag the right side  | Aim                        |
 | Tap the right side   | Shoot at the crosshair     |
 | **Jump**             | Jump                       |
@@ -67,9 +69,9 @@ one-second camera drop and fade. The defeat screen then offers **Retry**, which 
 and resumes the selected control mode, or **Return to Main Menu**.
 
 The shotgun starts each run with 10 rounds. Each valid shot consumes one round, and firing is
-disabled while the magazine is empty or a reload is in progress. Press `R` or tap the left stick with a
-partially empty magazine to begin a fixed 1.15-second reload that refills all 10 rounds. At zero
-rounds, the HUD shows **R to Reload** on desktop or **Tap stick to reload** on touch until reloading begins or
+disabled while the magazine is empty or a reload is in progress. Press `R` or release the left stick
+with a partially empty magazine to begin a fixed 1.15-second reload that refills all 10 rounds. At zero
+rounds, the HUD shows **R to Reload** on desktop or **Lift or tap stick to reload** on touch until reloading begins or
 ammunition is restored; firing while empty pulses the reminder again without adding another message.
 A successful shot plays the shotgun blast once. Each attempt to fire while empty plays the
 empty-trigger sound once. A valid reload plays its sound once when reloading begins. Rate-limited

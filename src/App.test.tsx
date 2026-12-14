@@ -348,7 +348,7 @@ describe('App navigation', () => {
       ),
     ).toBeInTheDocument();
     expect(screen.getByText('Tap right side')).toBeInTheDocument();
-    expect(screen.getByText('Tap stick')).toBeInTheDocument();
+    expect(screen.getByText('Lift or tap stick')).toBeInTheDocument();
     expect(gameShell).toHaveClass('has-touch-controls');
     expect(gameShell).not.toHaveClass('touch-gameplay-active');
 
@@ -396,7 +396,7 @@ describe('App navigation', () => {
     fireEvent.click(screen.getByTestId('start-zombie'));
     fireEvent.click(screen.getByTestId('damage-player'));
     fireEvent.click(screen.getByTestId('empty-weapon'));
-    expect(screen.getByText('Tap stick to reload')).toBeInTheDocument();
+    expect(screen.getByText('Lift or tap stick to reload')).toBeInTheDocument();
     fireEvent.pointerDown(look, { button: 0, clientX: 240, clientY: 120, pointerId: 7 });
     fireEvent.pointerCancel(look, { clientX: 240, clientY: 120, pointerId: 7 });
     fireEvent(window, new Event('resize'));

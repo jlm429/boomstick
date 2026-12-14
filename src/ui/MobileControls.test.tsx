@@ -34,7 +34,9 @@ describe('MobileControls', () => {
     input.subscribeAction('reload', reload);
     const props = { input, weaponState: INITIAL_WEAPON_STATE, onPause: vi.fn() };
     const view = render(<MobileControls {...props} />);
-    const stick = screen.getByRole('button', { name: /drag to move, tap to reload/i });
+    const stick = screen.getByRole('button', {
+      name: /drag to move, release or tap to reload/i,
+    });
     const look = screen.getByRole('button', { name: /drag to aim, tap to fire/i });
     mockBounds(stick);
     return { ...view, props, input, trigger, reload, stick, look };
@@ -43,45 +45,107 @@ describe('MobileControls', () => {
   const contact = { button: 0, clientX: 50, clientY: 50, pointerId: 1, pointerType: 'touch' };
   const second = { ...contact, pointerId: 2 };
 
-  it.each(['look', 'stick'] as const)(
-    'recognizes only quick, stationary taps on %s',
-    (side) => {
-      const { input, trigger, reload, ...view } = setup();
-      const surface = view[side];
-      const action = side === 'look' ? trigger : reload;
-      const edge = { ...contact, clientX: 92 };
-      for (const [ms, dx, dy, accepted] of [
-        [60, 9, 0, true],
-        [220, 6, 8, true],
-        [221, 0, 0, false],
-        [700, 0, 0, false],
-        [80, 0, 10.1, false],
-      ] as const) {
-        action.mockClear();
-        const down = createEvent.pointerDown(surface, edge);
-        const up = createEvent.pointerUp(surface, {
-          ...edge,
-          clientX: 92 + dx,
-          clientY: 50 + dy,
-        });
-        Object.defineProperty(up, 'timeStamp', { value: down.timeStamp + ms });
-        fireEvent(surface, down);
-        expect(surface).toHaveAttribute('data-pressed', 'true');
-        fireEvent.pointerMove(surface, { ...edge, clientX: 98, clientY: 58 });
-        expect(input.movement()).toEqual([0, 0]);
-        expect(input.consumeLook()).toEqual([0, 0]);
-        expect(action).not.toHaveBeenCalled();
-        fireEvent(surface, up);
-        fireEvent(surface, up);
-        fireEvent.click(surface, { detail: 1 });
-        fireEvent(surface, new PointerEvent('click', { bubbles: true, pointerType: 'touch' }));
-        expect(surface).not.toHaveAttribute('data-pressed');
-        expect(action).toHaveBeenCalledTimes(accepted ? 1 : 0);
-        if (accepted) expect(input.consumeLook()).toEqual([0, 0]);
-      }
-      expect(side === 'look' ? reload : trigger).not.toHaveBeenCalled();
-    },
-  );
+  it('fires only on quick, stationary aim taps', () => {
+    const { input, trigger, reload, look } = setup();
+    const edge = { ...contact, clientX: 92 };
+    for (const [ms, dx, dy, accepted] of [
+      [60, 9, 0, true],
+      [220, 6, 8, true],
+      [221, 0, 0, false],
+      [700, 0, 0, false],
+      [80, 0, 10.1, false],
+    ] as const) {
+      trigger.mockClear();
+      const down = createEvent.pointerDown(look, edge);
+      const up = createEvent.pointerUp(look, {
+        ...edge,
+        clientX: 92 + dx,
+        clientY: 50 + dy,
+      });
+      Object.defineProperty(up, 'timeStamp', { value: down.timeStamp + ms });
+      fireEvent(look, down);
+      expect(look).toHaveAttribute('data-pressed', 'true');
+      fireEvent.pointerMove(look, { ...edge, clientX: 98, clientY: 58 });
+      expect(input.movement()).toEqual([0, 0]);
+      expect(input.consumeLook()).toEqual([0, 0]);
+      expect(trigger).not.toHaveBeenCalled();
+      fireEvent(look, up);
+      fireEvent(look, up);
+      fireEvent.click(look, { detail: 1 });
+      fireEvent(look, new PointerEvent('click', { bubbles: true, pointerType: 'touch' }));
+      expect(look).not.toHaveAttribute('data-pressed');
+      expect(trigger).toHaveBeenCalledTimes(accepted ? 1 : 0);
+      if (accepted) expect(input.consumeLook()).toEqual([0, 0]);
+    }
+    expect(reload).not.toHaveBeenCalled();
+  });
+
+  it('stops before requesting reload once and resumes near the edge during reload', () => {
+    const { input, reload, stick, props, rerender } = setup();
+    reload.mockImplementation(() => expect(input.movement()).toEqual([0, 0]));
+    const edge = { ...contact, clientX: 86 };
+    fireEvent.pointerDown(stick, contact);
+    fireEvent.pointerMove(stick, { ...contact, clientX: 56 });
+    expect(input.movement()[0]).toBeCloseTo(0.064);
+    fireEvent.pointerMove(stick, edge);
+    expect(input.movement()).toEqual([1, 0]);
+    expect(reload).not.toHaveBeenCalled();
+    const up = createEvent.pointerUp(stick, edge);
+    Object.defineProperty(up, 'timeStamp', { value: up.timeStamp + 800 });
+    fireEvent(stick, up);
+    fireEvent(stick, up);
+    fireEvent.click(stick, { detail: 1 });
+    expect(reload).toHaveBeenCalledOnce();
+
+    rerender(<MobileControls {...props} weaponState={{ ammunition: 9, isReloading: true }} />);
+    fireEvent.pointerDown(stick, edge);
+    fireEvent.pointerMove(stick, { ...edge, clientX: 91 });
+    expect(input.movement()).toEqual([1, 0]);
+    fireEvent.pointerMove(stick, { ...edge, clientX: 16 });
+    expect(input.movement()).toEqual([-1, 0]);
+    fireEvent.pointerCancel(stick, edge);
+    expect(input.movement()).toEqual([0, 0]);
+    expect(reload).toHaveBeenCalledOnce();
+  });
+
+  it('ignores stale events after the stick pointer ID is reused', () => {
+    const { input, stick, reload } = setup();
+    fireEvent.pointerDown(stick, contact);
+    fireEvent.pointerCancel(stick, contact);
+    fireEvent.pointerDown(stick, contact);
+    const move = createEvent.pointerMove(stick, { ...contact, clientX: 84 });
+    const up = createEvent.pointerUp(stick, contact);
+    for (const event of [move, up]) {
+      Object.defineProperty(event, 'timeStamp', { value: 0 });
+      fireEvent(stick, event);
+    }
+    expect(input.movement()).toEqual([0, 0]);
+    expect(reload).not.toHaveBeenCalled();
+    fireEvent.pointerUp(stick, contact);
+    expect(reload).toHaveBeenCalledOnce();
+  });
+
+  it('reloads on a stationary edge release without nudging the player', () => {
+    const { input, reload, stick } = setup();
+    const edge = { ...contact, clientX: 92 };
+    fireEvent.pointerDown(stick, edge);
+    fireEvent.pointerMove(stick, { ...edge, clientX: 95 });
+    expect(input.movement()).toEqual([0, 0]);
+    expect(reload).not.toHaveBeenCalled();
+    fireEvent.pointerUp(stick, edge);
+    fireEvent(stick, new PointerEvent('click', { bubbles: true, pointerType: 'touch' }));
+    expect(reload).toHaveBeenCalledOnce();
+  });
+
+  it('cancels native long-press defaults only on the aim surface and its labels', () => {
+    const { look, stick, unmount } = setup();
+    expect(fireEvent.touchStart(look)).toBe(false);
+    expect(fireEvent.touchStart(screen.getByText('Aim'))).toBe(false);
+    expect(fireEvent.touchStart(stick)).toBe(true);
+    expect(fireEvent.touchStart(document.body)).toBe(true);
+    unmount();
+    expect(fireEvent.touchStart(look)).toBe(true);
+  });
 
   it('absorbs initial slack once and delivers fine corrections and final motion before a retap', () => {
     const { input, trigger, look } = setup();
@@ -100,7 +164,7 @@ describe('MobileControls', () => {
   });
 
   it.each(['look', 'stick'] as const)(
-    'never taps after a drag on %s, even out and back',
+    'handles out-and-back drags on %s, including batched movement',
     (side) => {
       const { trigger, reload, ...view } = setup();
       const surface = view[side];
@@ -116,7 +180,7 @@ describe('MobileControls', () => {
       fireEvent(surface, move);
       fireEvent.pointerUp(surface, contact);
       expect(trigger).not.toHaveBeenCalled();
-      expect(reload).not.toHaveBeenCalled();
+      expect(reload).toHaveBeenCalledTimes(side === 'stick' ? 2 : 0);
     },
   );
 
@@ -159,8 +223,8 @@ describe('MobileControls', () => {
     expect(reload).toHaveBeenCalledOnce();
   });
 
-  it('discards both pending taps on cancellation, lost capture, blur, hiding and pause', () => {
-    const { look, stick, trigger, reload, props } = setup();
+  it('discards held gestures on cancellation, lost capture, blur, hiding, reset and pause', () => {
+    const { look, stick, input, trigger, reload, props } = setup();
     for (const cancel of [
       () => {
         fireEvent.pointerCancel(look, contact);
@@ -170,6 +234,7 @@ describe('MobileControls', () => {
         fireEvent.lostPointerCapture(look, contact);
         fireEvent.lostPointerCapture(stick, second);
       },
+      () => input.clear(),
       () => fireEvent(window, new Event('blur')),
       () => {
         vi.spyOn(document, 'visibilityState', 'get').mockReturnValueOnce('hidden');
@@ -183,7 +248,10 @@ describe('MobileControls', () => {
     ]) {
       fireEvent.pointerDown(look, contact);
       fireEvent.pointerDown(stick, second);
+      fireEvent.pointerMove(stick, { ...second, clientX: 84 });
       cancel();
+      fireEvent.pointerMove(stick, { ...second, clientX: 84 });
+      expect(input.movement()).toEqual([0, 0]);
       fireEvent.pointerUp(look, contact);
       fireEvent.pointerUp(stick, second);
       expect(look).not.toHaveAttribute('data-pressed');

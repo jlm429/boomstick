@@ -11,6 +11,8 @@ import type { WeaponState } from '../game/shooting';
 
 const TAP_MAX_MS = 220;
 const TAP_RADIUS_PX = 10;
+// Filter small shifts on an off-center tap without requiring a full aim drag to move.
+const STICK_JITTER_PX = 3;
 
 type ThumbAction = 'trigger' | 'reload';
 
@@ -94,7 +96,8 @@ function useThumbGesture(action: ThumbAction, input: TouchInputState) {
     const dx = event.clientX - gesture.x;
     const dy = event.clientY - gesture.y;
     const distance = Math.hypot(dx, dy);
-    if (!gesture.dragging && distance <= TAP_RADIUS_PX) return;
+    const threshold = action === 'trigger' ? TAP_RADIUS_PX : STICK_JITTER_PX;
+    if (!gesture.dragging && distance <= threshold) return;
 
     if (action === 'trigger') {
       // Absorb tap jitter once, then preserve even single-pixel corrections.
@@ -106,15 +109,27 @@ function useThumbGesture(action: ThumbAction, input: TouchInputState) {
     gesture.dragging = true;
   };
 
-  const finish = (event: ReactPointerEvent<HTMLButtonElement>) => {
+  const currentGesture = (event: ReactPointerEvent<HTMLButtonElement>) => {
     const gesture = active.current;
-    if (!gesture || event.pointerId !== gesture.pointerId) return;
+    return gesture &&
+      event.pointerId === gesture.pointerId &&
+      event.nativeEvent.timeStamp >= gesture.started
+      ? gesture
+      : null;
+  };
+
+  const finish = (event: ReactPointerEvent<HTMLButtonElement>) => {
+    const gesture = currentGesture(event);
+    if (!gesture) return;
     clear();
     if (event.type !== 'pointerup') return;
+    if (action === 'reload') {
+      input.requestAction('reload');
+      return;
+    }
     track(gesture, event.nativeEvent);
-    const elapsed = event.timeStamp - gesture.started;
-    if (!gesture.dragging && elapsed >= 0 && elapsed <= TAP_MAX_MS) {
-      input.requestAction(action);
+    if (!gesture.dragging && event.nativeEvent.timeStamp - gesture.started <= TAP_MAX_MS) {
+      input.requestAction('trigger');
     }
   };
 
@@ -127,15 +142,15 @@ function useThumbGesture(action: ThumbAction, input: TouchInputState) {
       active.current = {
         surface: event.currentTarget,
         pointerId: event.pointerId,
-        started: event.timeStamp,
+        started: event.nativeEvent.timeStamp,
         x: event.clientX,
         y: event.clientY,
         dragging: false,
       };
     },
     onPointerMove(event) {
-      const gesture = active.current;
-      if (!gesture || event.pointerId !== gesture.pointerId) return;
+      const gesture = currentGesture(event);
+      if (!gesture) return;
       // A batched move can leave the tap radius and return before the next frame.
       for (const sample of event.nativeEvent.getCoalescedEvents?.() ?? []) {
         track(gesture, sample);
@@ -176,28 +191,39 @@ export function MobileControls({
 }) {
   const connected = useSyncExternalStore(input.subscribeConnection, input.fireConnected);
   const status = fireStatus(connected, weaponState);
+  const aim = useRef<HTMLButtonElement>(null);
 
   const { handlers: look, clear: clearLook } = useThumbGesture('trigger', input);
   const { handlers: movement, clear: clearMovement } = useThumbGesture('reload', input);
 
-  const clearPointers = useCallback(() => {
-    clearLook();
-    clearMovement();
-    input.clear();
-  }, [input, clearLook, clearMovement]);
+  useEffect(() => {
+    // Cancel native long presses at touchstart. React's touch listeners are passive.
+    const surface = aim.current;
+    if (!surface) return;
+    const preventLongPress = (event: TouchEvent) => {
+      if (event.cancelable) event.preventDefault();
+    };
+    surface.addEventListener('touchstart', preventLongPress, { passive: false });
+    return () => surface.removeEventListener('touchstart', preventLongPress);
+  }, []);
 
   useEffect(() => {
+    const unsubscribe = input.subscribeClear(() => {
+      clearLook();
+      clearMovement();
+    });
     const onVisibilityChange = () => {
-      if (document.visibilityState !== 'visible') clearPointers();
+      if (document.visibilityState !== 'visible') input.clear();
     };
-    window.addEventListener('blur', clearPointers);
+    window.addEventListener('blur', input.clear);
     document.addEventListener('visibilitychange', onVisibilityChange);
     return () => {
-      window.removeEventListener('blur', clearPointers);
+      window.removeEventListener('blur', input.clear);
       document.removeEventListener('visibilitychange', onVisibilityChange);
+      unsubscribe();
       input.clear();
     };
-  }, [clearPointers, input]);
+  }, [input, clearLook, clearMovement]);
 
   return (
     <div
@@ -207,6 +233,7 @@ export function MobileControls({
       onContextMenu={(event) => event.preventDefault()}
     >
       <button
+        ref={aim}
         type="button"
         className="mobile-look-zone"
         aria-label="Drag to aim, tap to fire"
@@ -224,20 +251,20 @@ export function MobileControls({
       <button
         type="button"
         className="mobile-pad mobile-movement"
-        aria-label="Drag to move, tap to reload"
+        aria-label="Drag to move, release or tap to reload"
         data-testid="mobile-movement"
         {...movement}
       >
         <span className="mobile-movement-knob" aria-hidden />
         <span>Move</span>
-        <span className="mobile-tap">Tap to reload</span>
+        <span className="mobile-tap">Lift to reload</span>
       </button>
       <ActionButton className="mobile-jump" label="Jump" onActivate={input.requestJump} />
       <ActionButton
         className="mobile-pause"
         label="Pause"
         onActivate={() => {
-          clearPointers();
+          input.clear();
           onPause();
         }}
       />

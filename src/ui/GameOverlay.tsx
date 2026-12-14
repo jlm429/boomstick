@@ -78,7 +78,7 @@ export function GameHud({
         </span>
         {weaponState.ammunition === 0 && !weaponState.isReloading && (
           <span key={emptyFirePulse} className="hud-reload-reminder">
-            {touchControls ? 'Tap stick to reload' : 'R to Reload'}
+            {touchControls ? 'Lift or tap stick to reload' : 'R to Reload'}
           </span>
         )}
         <span className="hud-hint">
