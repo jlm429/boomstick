@@ -9,6 +9,7 @@ import {
 } from '../game/playerHealth';
 import { MAGAZINE_CAPACITY, type WeaponState } from '../game/shooting';
 import { ARENA_TARGETS } from '../game/targets';
+import { TOUCH_CONTROLS } from './touchControls';
 
 export function HealthModule({
   damageRevision,
@@ -191,14 +192,7 @@ export function EntryPrompt({
   onEnter: () => void;
 }) {
   const controls = touchControls
-    ? [
-        ['Drag stick', 'Move'],
-        ['Drag right side', 'Aim'],
-        ['Tap stick', 'Reload'],
-        ['Tap right side', 'Fire'],
-        ['Jump', 'Jump'],
-        ['Pause', 'Pause'],
-      ]
+    ? TOUCH_CONTROLS
     : [
         ['WASD', 'Move'],
         ['Mouse', 'Look'],

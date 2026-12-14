@@ -30,6 +30,13 @@ verify entry without pointer lock; the simultaneous and rejected touch gesture c
 overlap between the HUD and controls; a fixed crosshair, proportional stick movement,
 relative aim, quick taps to fire and reload, cooldown and empty feedback; and usable portrait, landscape, and safe-area layouts. Repeat
 the desktop pointer-lock, keyboard, and mouse checks with touch emulation disabled.
+
+Check touch hit areas in a browser at 320 × 568 CSS pixels with an 18px root font. Fire once,
+then tap (120, 508) near the right edge of Move. The magazine should refill without a jump.
+Check the center and inside edges of Move, Jump and Aim with `document.elementFromPoint`.
+They should resolve to the movement button, Jump button and right-side look zone respectively.
+Repeat the hit checks in landscape and with safe-area insets.
+
 Compare shooting, reload, empty-trigger, impact, and bite effects in Chrome, Firefox, and Safari.
 Check the audio recovery behavior in [Controls](controls.md) after both window blur/focus and tab
 hide/show during active touch play, including a gesture retry when automatic resume is blocked.

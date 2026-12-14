@@ -781,9 +781,13 @@ h2 {
   -webkit-tap-highlight-color: transparent;
 }
 .mobile-controls {
-  --pad-size: clamp(6.5rem, 25vmin, 8.5rem);
+  --pad-target: clamp(6.5rem, 25vmin, 8.5rem);
+  --pad-size: min(var(--pad-target), (100cqw - 0.75rem) / 2);
+  --pad-left: max(16px, env(safe-area-inset-left));
   --pad-right: max(16px, env(safe-area-inset-right));
   --pad-bottom: max(20px, env(safe-area-inset-bottom));
+  container-type: inline-size;
+  padding-inline: var(--pad-left) var(--pad-right);
   position: fixed;
   z-index: 3;
   inset: 0;
@@ -866,7 +870,7 @@ h2 {
   background: #642611e6;
 }
 .mobile-movement {
-  left: max(16px, env(safe-area-inset-left));
+  left: var(--pad-left);
   z-index: 1;
   pointer-events: auto;
 }
@@ -913,6 +917,13 @@ h2 {
   z-index: 2;
   right: calc(var(--pad-right) + var(--pad-size) + 0.75rem);
   bottom: var(--pad-bottom);
+}
+@container (width < 18rem) {
+  .mobile-jump {
+    right: calc(var(--pad-right) + var(--pad-size) / 2);
+    bottom: calc(var(--pad-bottom) + var(--pad-size) + 0.75rem);
+    translate: 50%;
+  }
 }
 .mobile-pause {
   z-index: 2;
@@ -1055,7 +1066,7 @@ h2 {
     padding-block: 0.55rem;
   }
   .mobile-controls {
-    --pad-size: 6rem;
+    --pad-target: 6rem;
   }
 }
 @media (pointer: coarse) and (max-height: 500px) {
