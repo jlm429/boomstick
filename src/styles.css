@@ -979,13 +979,14 @@ h2 {
 }
 .has-touch-controls .hud-reload-reminder {
   top: calc(max(0.75rem, env(safe-area-inset-top)) + 3.5rem);
-  right: auto;
+  right: calc(env(safe-area-inset-right) + 0.75rem);
   bottom: auto;
   left: calc(max(0.75rem, env(safe-area-inset-left)) + 9rem);
+  width: fit-content;
   padding: 0.35rem 0.5rem;
   letter-spacing: 0.03em;
   line-height: 1rem;
-  white-space: nowrap;
+  text-wrap: balance;
 }
 @media (prefers-reduced-motion: reduce) {
   *,
