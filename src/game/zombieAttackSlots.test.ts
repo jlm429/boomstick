@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { selectZombieSteering, ZOMBIE_ATTACK_DISTANCE } from './zombie';
+import { ZOMBIE_ATTACK_DISTANCE } from './zombie';
 import {
   ZOMBIE_ATTACK_SLOT_COUNT,
   ZOMBIE_ATTACK_SLOT_RADIUS,
@@ -8,6 +8,7 @@ import {
 } from './zombieAttackSlots';
 
 const player = { x: 10, z: -4 };
+const unobstructed = () => 'clear' as const;
 
 describe('zombie attack slots', () => {
   it('replaces the shared player-center path with nearest distinct ring targets', () => {
@@ -15,19 +16,10 @@ describe('zombie attack slots', () => {
       { id: 'north', position: { x: 10, z: 4 } },
       { id: 'farther-north', position: { x: 10, z: 6 } },
     ];
-    const centerDirections = zombies.map(({ position }) =>
-      selectZombieSteering(
-        { x: player.x - position.x, z: player.z - position.z },
-        Math.hypot(player.x - position.x, player.z - position.z),
-        null,
-        () => false,
-      ),
-    );
-    expect(centerDirections[0].direction.z).toBe(-1);
-    expect(centerDirections[1].direction).toEqual(centerDirections[0].direction);
-
     const coordinator = new ZombieAttackSlotCoordinator();
-    const targets = zombies.map(({ id, position }) => coordinator.claim(id, position, player));
+    const targets = zombies.map(({ id, position }) =>
+      coordinator.claim(id, position, player, unobstructed)!,
+    );
 
     expect(targets.map(({ index }) => index)).toEqual([0, 1]);
     expect(new Set(targets.map(({ index }) => index))).toHaveProperty('size', 2);
@@ -36,9 +28,9 @@ describe('zombie attack slots', () => {
 
   it('preserves valid assignments while the player and zombies move', () => {
     const coordinator = new ZombieAttackSlotCoordinator();
-    const first = coordinator.claim('stable', { x: 10, z: 4 }, player);
+    const first = coordinator.claim('stable', { x: 10, z: 4 }, player, unobstructed)!;
     const movedPlayer = { x: 12, z: -6 };
-    const second = coordinator.claim('stable', { x: 2, z: -6 }, movedPlayer);
+    const second = coordinator.claim('stable', { x: 2, z: -6 }, movedPlayer, unobstructed)!;
 
     expect(second.index).toBe(first.index);
     expect(second.position.x - first.position.x).toBe(2);
@@ -48,7 +40,12 @@ describe('zombie attack slots', () => {
   it('keeps attack ownership exclusive and promotes overflow after release', () => {
     const coordinator = new ZombieAttackSlotCoordinator();
     const targets = Array.from({ length: ZOMBIE_ATTACK_SLOT_COUNT + 1 }, (_, index) =>
-      coordinator.claim(`zombie-${index}`, { x: 0, z: 8 + index }, { x: 0, z: 0 }),
+      coordinator.claim(
+        `zombie-${index}`,
+        { x: 0, z: 8 + index },
+        { x: 0, z: 0 },
+        unobstructed,
+      )!,
     );
 
     expect(
@@ -65,6 +62,7 @@ describe('zombie attack slots', () => {
       `zombie-${ZOMBIE_ATTACK_SLOT_COUNT}`,
       { x: 0, z: 10 },
       { x: 0, z: 0 },
+      unobstructed,
     );
 
     expect(promoted).toMatchObject({ kind: 'attack', index: releasedSlot });
@@ -77,14 +75,53 @@ describe('zombie attack slots', () => {
 
   it('clears all ownership on reset', () => {
     const coordinator = new ZombieAttackSlotCoordinator();
-    const first = coordinator.claim('first', { x: 0, z: 8 }, { x: 0, z: 0 });
-    coordinator.claim('second', { x: 8, z: 0 }, { x: 0, z: 0 });
+    const first = coordinator.claim('first', { x: 0, z: 8 }, { x: 0, z: 0 }, unobstructed)!;
+    coordinator.claim('second', { x: 8, z: 0 }, { x: 0, z: 0 }, unobstructed);
 
     coordinator.reset();
     expect(coordinator.getAttackSlot('first')).toBeNull();
     expect(coordinator.getAttackSlot('second')).toBeNull();
-    expect(coordinator.claim('replacement', { x: 0, z: 8 }, { x: 0, z: 0 }).index).toBe(
-      first.index,
-    );
+    expect(
+      coordinator.claim('replacement', { x: 0, z: 8 }, { x: 0, z: 0 }, unobstructed)!.index,
+    ).toBe(first.index);
+  });
+});
+
+it('releases a blocked reservation, waits and then claims the newly open lane', () => {
+  const slots = new ZombieAttackSlotCoordinator();
+  const position = { x: 10, z: -2 };
+  expect(slots.claim('first', position, player, unobstructed)?.index).toBe(0);
+  const waiting = slots.claim('first', position, player, (p) =>
+    p.z > player.z + 1 ? 'clear' : 'occupied',
+  );
+  expect(waiting?.kind).toBe('waiting');
+  expect(slots.getAttackSlot('first')).toBeNull();
+  expect(slots.claim('second', position, player, unobstructed)?.index).toBe(0);
+  expect(slots.claim('first', position, player, () => 'blocked')).toBeNull();
+  slots.release('second');
+  expect(slots.claim('first', position, player, unobstructed)).toMatchObject({
+    kind: 'attack',
+    index: 0,
+  });
+});
+
+it('releases a waiting slot when cover cuts off the occupied attack lane', () => {
+  const slots = new ZombieAttackSlotCoordinator();
+  const position = { x: 10, z: -2 };
+  expect(slots.claim('front', position, player, unobstructed)?.index).toBe(0);
+  const congested = (point: typeof player): 'clear' | 'blocked' =>
+    point.x === player.x && point.z > player.z ? 'clear' : 'blocked';
+  expect(slots.claim('first', position, player, congested)).toMatchObject({
+    kind: 'waiting',
+    index: 0,
+  });
+  expect(
+    slots.claim('first', position, player, (point) =>
+      point.z > player.z + 1 ? 'clear' : 'blocked',
+    ),
+  ).toBeNull();
+  expect(slots.claim('next', position, player, congested)).toMatchObject({
+    kind: 'waiting',
+    index: 0,
   });
 });

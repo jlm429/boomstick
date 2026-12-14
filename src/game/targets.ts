@@ -17,7 +17,7 @@ export type TargetDefinition = Readonly<{
 export const ARENA_TARGETS: readonly TargetDefinition[] = [
   {
     id: 'target-near',
-    position: [0, 2, 3],
+    position: [1.42, 2, 3],
     halfExtents: [0.7, 1, 0.24],
     maximumHealth: TARGET_MAX_HEALTH,
   },

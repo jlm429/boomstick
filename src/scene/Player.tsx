@@ -1,5 +1,10 @@
 import { useFrame, useThree } from '@react-three/fiber';
-import { CapsuleCollider, RigidBody, type RapierRigidBody } from '@react-three/rapier';
+import {
+  CapsuleCollider,
+  RigidBody,
+  useAfterPhysicsStep,
+  type RapierRigidBody,
+} from '@react-three/rapier';
 import { useCallback, useEffect, useRef } from 'react';
 import { Euler, Vector3 } from 'three';
 import { shouldResetPlayerPosition } from '../game/arena';
@@ -8,6 +13,7 @@ import {
   JUMP_VELOCITY,
   MAX_FRAME_DELTA,
   MOVE_SPEED,
+  PLAYER_COLLIDER_RADIUS,
   PLAYER_SPAWN,
 } from '../game/constants';
 import {
@@ -162,6 +168,13 @@ export function Player({
     };
   }, [gl]);
 
+  useAfterPhysicsStep(() => {
+    if (!active || lifeState !== 'alive' || !body.current) return;
+    const position = body.current.translation();
+    if (shouldResetPlayerPosition(position.x, position.y, position.z)) return;
+    camera.position.set(position.x, position.y + CAMERA_EYE_OFFSET, position.z);
+  });
+
   useFrame(({ clock }, delta) => {
     if (activeRef.current && lifeState === 'alive') {
       applyPendingTouchLook();
@@ -288,7 +301,7 @@ export function Player({
       friction={0}
       linearDamping={7}
     >
-      <CapsuleCollider args={[0.45, 0.34]} />
+      <CapsuleCollider args={[0.45, PLAYER_COLLIDER_RADIUS]} />
     </RigidBody>
   );
 }

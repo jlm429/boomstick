@@ -21,27 +21,27 @@ export function industrialBlockGeometry(size: Vector3Tuple, landmark = false) {
   // One merged draw per obstacle. Caps and panel relief remain within the original envelope.
   add(
     new RoundedBoxGeometry(w - 0.12, h - 0.12, d - 0.12, 1, 0.1),
-    landmark ? '#685e51' : '#777970',
+    landmark ? '#b74b26' : '#485765',
   );
   for (const y of [-h / 2 + 0.09, h / 2 - 0.09]) {
-    add(new RoundedBoxGeometry(w, 0.18, d, 1, 0.065), '#45473e', [0, y, 0]);
+    add(new RoundedBoxGeometry(w, 0.18, d, 1, 0.065), '#28323a', [0, y, 0]);
   }
   for (const z of [-d / 2 + 0.03, d / 2 - 0.03]) {
     add(
       new RoundedBoxGeometry(w - 0.2, h - 0.48, 0.05, 1, 0.02),
-      landmark ? '#746356' : '#68716a',
+      landmark ? '#ed682e' : '#527382',
       [0, 0, z],
     );
     for (let i = 0; i < 3; i++) {
-      box([Math.min(0.6, w * 0.3), 0.022, 0.058], [0, h / 2 - 0.27 - i * 0.07, z], '#494b41');
+      box([Math.min(0.6, w * 0.3), 0.022, 0.058], [0, h / 2 - 0.27 - i * 0.07, z], '#263842');
     }
-    box([w - 0.28, 0.08, 0.06], [0, -h / 2 + 0.36, z], '#807353');
+    box([w - 0.28, 0.08, 0.06], [0, -h / 2 + 0.36, z], '#cb622e');
     const count = Math.max(1, Math.floor(w / 1.5));
     for (let i = 1; i < count; i++) {
-      box([0.035, h - 0.52, 0.054], [-w / 2 + (w * i) / count, 0, z], '#494b41');
+      box([0.035, h - 0.52, 0.054], [-w / 2 + (w * i) / count, 0, z], '#263842');
     }
     for (const x of [-w / 2 + 0.18, w / 2 - 0.18]) {
-      box([0.07, h - 0.5, 0.054], [x, 0, z], '#929086');
+      box([0.07, h - 0.5, 0.054], [x, 0, z], '#a29e8b');
     }
   }
   // Sparse edge chips and a small stamped service label, merged into the same draw.
@@ -59,11 +59,11 @@ export function industrialBlockGeometry(size: Vector3Tuple, landmark = false) {
     }
   }
   for (const x of [-w / 2 + 0.03, w / 2 - 0.03]) {
-    box([0.05, h - 0.48, d - 0.2], [x, 0, 0], '#68716a');
-    box([0.06, 0.08, d - 0.28], [x, -h / 2 + 0.36, 0], '#807353');
+    box([0.05, h - 0.48, d - 0.2], [x, 0, 0], landmark ? '#ed682e' : '#527382');
+    box([0.06, 0.08, d - 0.28], [x, -h / 2 + 0.36, 0], '#cb622e');
     const panels = Math.max(1, Math.floor(d / 1.5));
     for (let i = 1; i < panels; i++) {
-      box([0.054, h - 0.52, 0.025], [x, 0, -d / 2 + (d * (i - 0.25)) / panels], '#494b41');
+      box([0.054, h - 0.52, 0.025], [x, 0, -d / 2 + (d * (i - 0.25)) / panels], '#263842');
     }
   }
   const merged = mergeGeometries(parts)!;

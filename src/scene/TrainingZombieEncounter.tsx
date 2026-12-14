@@ -1,6 +1,6 @@
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
 import { TRAINING_ZOMBIE_SPAWNS, type TrainingZombieId } from '../game/zombie';
-import { ZombieAttackSlotCoordinator } from '../game/zombieAttackSlots';
+import { useZombiePack, type ZombiePack } from './useZombieMotion';
 import { Zombie } from './Zombie';
 
 export function TrainingZombieEncounter({
@@ -14,13 +14,13 @@ export function TrainingZombieEncounter({
   onPlayerDamage: (damage: number) => void;
   onZombieRemoved: (zombieId: TrainingZombieId) => void;
 }) {
-  const [attackSlots] = useState(() => new ZombieAttackSlotCoordinator());
-  useEffect(() => () => attackSlots.reset(), [attackSlots]);
+  const pack = useZombiePack();
+  useEffect(() => () => pack.slots.reset(), [pack]);
 
   return (
     <TrainingZombieActors
       active={active}
-      attackSlots={attackSlots}
+      pack={pack}
       playerAlive={playerAlive}
       onPlayerDamage={onPlayerDamage}
       onZombieRemoved={onZombieRemoved}
@@ -30,13 +30,13 @@ export function TrainingZombieEncounter({
 
 export function TrainingZombieActors({
   active,
-  attackSlots,
+  pack,
   playerAlive,
   onPlayerDamage,
   onZombieRemoved,
 }: {
   active: boolean;
-  attackSlots: ZombieAttackSlotCoordinator;
+  pack: ZombiePack;
   playerAlive: boolean;
   onPlayerDamage: (damage: number) => void;
   onZombieRemoved: (zombieId: TrainingZombieId) => void;
@@ -47,7 +47,7 @@ export function TrainingZombieActors({
         <Zombie
           key={spawn.id}
           active={active}
-          attackSlots={attackSlots}
+          pack={pack}
           playerAlive={playerAlive}
           spawn={spawn}
           onPlayerDamage={onPlayerDamage}

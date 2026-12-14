@@ -21,6 +21,7 @@ vi.mock('@react-three/fiber', () => ({
 vi.mock('@react-three/rapier', () => ({
   CapsuleCollider: () => null,
   RigidBody: ({ children }: PropsWithChildren) => children,
+  useAfterPhysicsStep: vi.fn(),
 }));
 
 const bounds = {

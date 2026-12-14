@@ -2,9 +2,9 @@ import { useEffect, useMemo } from 'react';
 import { BackSide, Color, Float32BufferAttribute, SphereGeometry, Vector3 } from 'three';
 import { ARENA_RENDER_CONFIG } from '../game/arena';
 
-const SKY_TOP = new Color('#647e8c');
+const SKY_TOP = new Color('#5684a0');
 const SKY_HAZE = new Color(ARENA_RENDER_CONFIG.background);
-const SOFT_CLOUD = new Color('#e1ddd0');
+const SOFT_CLOUD = new Color('#fff4e0');
 const skyPosition = new Vector3();
 const skyColor = new Color();
 
@@ -15,12 +15,12 @@ function skyGeometry() {
   for (let i = 0; i < position.count; i++) {
     skyPosition.fromBufferAttribute(position, i).normalize();
     const { x, y, z } = skyPosition;
-    const elevation = Math.max(0, Math.min(1, (y + 0.015) * 2.3));
+    const elevation = 1 - Math.exp(-Math.max(0, y + 0.015) * 4.4);
     const bank =
       Math.sin(x * 8 + y * 23 + z * 4) * 0.35 +
       Math.sin(x * 13 - y * 37 + z * 8) * 0.19 +
       Math.cos(x * 19 + z * 11 + y * 45) * 0.1;
-    const cloud = Math.max(0, bank - 0.15) * Math.sin(elevation * Math.PI);
+    const cloud = (0.16 + bank * 0.22) * Math.sin(elevation * Math.PI);
     skyColor.copy(SKY_HAZE).lerp(SKY_TOP, elevation).lerp(SOFT_CLOUD, cloud);
     skyColor.toArray(colors, i * 3);
   }

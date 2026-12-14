@@ -19,7 +19,8 @@ export type ArenaLightFixture = Readonly<{
 
 export const ARENA_RENDER_CONFIG = {
   ambientLight: { color: '#e2d8c2', intensity: 0.65 },
-  background: '#c5c4b5',
+  sunPosition: [-16, 16, 8],
+  background: '#cbd6da',
   fog: true,
   postprocessing: false,
   toneMappingExposure: 1.1,
@@ -31,31 +32,31 @@ export const ARENA_BLOCKS: readonly ArenaBlock[] = [
     id: 'floor',
     position: [0, -0.5, 0],
     halfExtents: [ARENA_HALF_EXTENT, 0.5, ARENA_HALF_EXTENT],
-    color: '#918473',
+    color: '#978c80',
   },
   {
     id: 'north-wall',
     position: [0, 4, -ARENA_HALF_EXTENT],
     halfExtents: [ARENA_HALF_EXTENT, 4, 0.5],
-    color: '#8a897a',
+    color: '#899ba6',
   },
   {
     id: 'south-wall',
     position: [0, 4, ARENA_HALF_EXTENT],
     halfExtents: [ARENA_HALF_EXTENT, 4, 0.5],
-    color: '#878477',
+    color: '#8095a0',
   },
   {
     id: 'west-wall',
     position: [-ARENA_HALF_EXTENT, 4, 0],
     halfExtents: [0.5, 4, ARENA_HALF_EXTENT],
-    color: '#929082',
+    color: '#92a4ac',
   },
   {
     id: 'east-wall',
     position: [ARENA_HALF_EXTENT, 4, 0],
     halfExtents: [0.5, 4, ARENA_HALF_EXTENT],
-    color: '#89887e',
+    color: '#849ba7',
   },
   {
     id: 'landmark-left',

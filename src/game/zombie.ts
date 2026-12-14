@@ -9,7 +9,6 @@ export const ZOMBIE_SPEED_MULTIPLIER_MAX = 1.05;
 export const ZOMBIE_ATTACK_DISTANCE = WEAK_ZOMBIE_ATTACK.range;
 export const ZOMBIE_COLLIDER_RADIUS = 0.38;
 export const ZOMBIE_CORPSE_SECONDS = 5;
-export const ZOMBIE_STEERING_LOOKAHEAD = 3.6;
 const ZOMBIE_ATTACK_ALIGNMENT = Math.cos(Math.PI / 6);
 
 export type TrainingZombieSpawn = Readonly<{
@@ -69,14 +68,6 @@ export type ZombieBehaviorUpdate = Readonly<{
 }>;
 
 export type PlanarDirection = Readonly<{ x: number; z: number }>;
-export type ZombieSteeringSide = -1 | 1 | null;
-
-export type ZombieSteering = Readonly<{
-  direction: PlanarDirection;
-  directPathClear: boolean;
-  side: ZombieSteeringSide;
-}>;
-
 export const selectZombieFacingDirection = (
   mode: ZombieBehaviorMode,
   playerDirection: PlanarDirection,
@@ -91,11 +82,6 @@ export function isZombieFacingPlayer(yaw: number, direction: PlanarDirection) {
       distance * ZOMBIE_ATTACK_ALIGNMENT
   );
 }
-
-export type ZombieSteeringProbe = (
-  direction: PlanarDirection,
-  maximumDistance: number,
-) => boolean;
 
 export type ZombieState = Readonly<{
   health: number;
@@ -178,71 +164,6 @@ export const isZombieCorpseExpired = (
 ) =>
   state.mode === 'dead' &&
   state.elapsed >= Math.max(0, deathAnimationDuration) + ZOMBIE_CORPSE_SECONDS;
-
-const rotatedDirection = (
-  direction: PlanarDirection,
-  angle: number,
-  side: Exclude<ZombieSteeringSide, null>,
-): PlanarDirection => {
-  const sine = Math.sin(angle * side);
-  const cosine = Math.cos(angle);
-  return {
-    x: direction.x * cosine - direction.z * sine,
-    z: direction.x * sine + direction.z * cosine,
-  };
-};
-
-function probeDirectZombieSteering(
-  toGoal: PlanarDirection,
-  distance: number,
-  isBlocked: ZombieSteeringProbe,
-): ZombieSteering {
-  if (!Number.isFinite(distance) || distance <= 0) {
-    return { direction: { x: 0, z: 0 }, directPathClear: true, side: null };
-  }
-  const inverseDistance = 1 / distance;
-  const direction = { x: toGoal.x * inverseDistance, z: toGoal.z * inverseDistance };
-  return { direction, directPathClear: !isBlocked(direction, distance), side: null };
-}
-
-export function selectDirectZombieSteering(
-  toGoal: PlanarDirection,
-  distance: number,
-  isBlocked: ZombieSteeringProbe,
-): ZombieSteering | null {
-  const steering = probeDirectZombieSteering(toGoal, distance, isBlocked);
-  return steering.directPathClear ? steering : null;
-}
-
-export function selectZombieSteering(
-  toPlayer: PlanarDirection,
-  distanceToPlayer: number,
-  previousSide: ZombieSteeringSide,
-  isBlocked: ZombieSteeringProbe,
-): ZombieSteering {
-  const direct = probeDirectZombieSteering(toPlayer, distanceToPlayer, isBlocked);
-  if (direct.directPathClear) return direct;
-
-  const sides: readonly Exclude<ZombieSteeringSide, null>[] = previousSide
-    ? [previousSide, previousSide === 1 ? -1 : 1]
-    : [1, -1];
-  const lookahead = Math.min(distanceToPlayer, ZOMBIE_STEERING_LOOKAHEAD);
-  const angles = [Math.PI / 5, Math.PI / 3, Math.PI / 2] as const;
-  for (const side of sides) {
-    for (const angle of angles) {
-      const direction = rotatedDirection(direct.direction, angle, side);
-      if (!isBlocked(direction, lookahead)) {
-        return { direction, directPathClear: false, side };
-      }
-    }
-  }
-
-  return {
-    direction: { x: 0, z: 0 },
-    directPathClear: false,
-    side: previousSide,
-  };
-}
 
 export function hitZombie(state: ZombieState, distance: number): ZombieHitResult {
   if (state.dead || state.health <= 0) return { state, damage: 0, reacted: false };

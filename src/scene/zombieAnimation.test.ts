@@ -2,6 +2,7 @@ import { AnimationClip, AnimationMixer, Object3D, VectorKeyframeTrack } from 'th
 import { describe, expect, it } from 'vitest';
 import {
   HIT_REACTION_TIME_SCALE,
+  ZombieGait,
   transitionZombieAnimation,
   updateZombieAnimationBlend,
   applyZombieAnimationTimeScales,
@@ -185,4 +186,19 @@ describe('zombie animation transitions', () => {
       mixer.stopAllAction();
     },
   );
+});
+
+it('blends to actual travel, settles in a queue and restarts without gait chatter', () => {
+  const gait = new ZombieGait();
+  let x = 0;
+  const tick = (step: number) => gait.update({ x: (x += step), z: 0 }, 1 / 120, 3.2);
+  expect(tick(0)).toBe(0);
+  const running = Array.from({ length: 120 }, (_, i) => tick(i % 2 ? 1.6 / 60 : 0));
+  expect(running.at(-1)).toBeCloseTo(0.5, 1);
+  expect(running.slice(20).every((rate) => rate > 0)).toBe(true);
+  const waiting = Array.from({ length: 120 }, () => tick(0.0001));
+  expect(waiting.slice(40).every((rate) => rate === 0)).toBe(true);
+  expect(tick(0.06)).toBeGreaterThan(0);
+  gait.reset();
+  expect(tick(20)).toBe(0);
 });

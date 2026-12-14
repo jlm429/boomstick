@@ -77,3 +77,27 @@ export function transitionZombieAnimation(
   nextAction.play();
   return true;
 }
+
+// Physics can step zero or several times between renders. Filter displacement before
+// scaling playback and use separate thresholds to avoid chatter at a crowded stop.
+export class ZombieGait {
+  private last: { x: number; z: number } | null = null;
+  private speed = 0;
+  private running = false;
+
+  reset() {
+    this.last = null;
+    this.speed = 0;
+    this.running = false;
+  }
+
+  update(position: { x: number; z: number }, delta: number, fullSpeed: number) {
+    const travel = this.last
+      ? Math.hypot(position.x - this.last.x, position.z - this.last.z)
+      : 0;
+    this.last = position;
+    this.speed += (travel / delta - this.speed) * (1 - Math.exp(-delta / 0.085));
+    this.running = this.speed > (this.running ? 0.18 : 0.5);
+    return this.running ? Math.min(1, this.speed / fullSpeed) : 0;
+  }
+}

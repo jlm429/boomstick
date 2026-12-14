@@ -11,13 +11,13 @@ it('blocks inward movement at cover contact and leaves tangent movement and retr
     world.createCollider(rapier.ColliderDesc.cuboid(0.5, 1, 2).setTranslation(-0.5, 1, 0));
     world.step();
     const probe = createZombieObstacleProbe(rapier, world);
-    probe.setOrigin(ZOMBIE_COLLIDER_RADIUS, 1, 0);
-
-    expect(probe.isBlocked({ x: -1, z: 0 }, 0.04)).toBe(true);
-    expect(probe.isBlocked({ x: 0, z: 1 }, 2)).toBe(false);
-    expect(probe.isBlocked({ x: 1, z: 0 }, 2)).toBe(false);
-    expect(probe.hasClearBitePath({ x: -0.74, z: 0 }, 0.74)).toBe(false);
-    expect(probe.hasClearBitePath({ x: 0.74, z: 0 }, 0.74)).toBe(true);
+    probe.setHeight(1);
+    const from = { x: ZOMBIE_COLLIDER_RADIUS, z: 0 };
+    expect(probe.canWalk(from, { x: from.x - 0.04, z: 0 })).toBe(false);
+    expect(probe.canWalk(from, { x: from.x, z: 2 })).toBe(true);
+    expect(probe.canWalk(from, { x: from.x + 2, z: 0 })).toBe(true);
+    expect(probe.canSee(from, { x: from.x - 0.74, z: 0 })).toBe(false);
+    expect(probe.canSee(from, { x: from.x + 0.74, z: 0 })).toBe(true);
   } finally {
     world.free();
   }
@@ -29,8 +29,9 @@ it('lets an adjacent zombie reach bite range beside a zombie already biting', as
   try {
     const slots = new ZombieAttackSlotCoordinator();
     const player = { x: 0, z: 0 };
-    const first = slots.claim('first', { x: 0, z: 2 }, player);
-    const neighbor = slots.claim('neighbor', { x: 2, z: 2 }, player);
+    const unobstructed = () => 'clear' as const;
+    const first = slots.claim('first', { x: 0, z: 2 }, player, unobstructed)!;
+    const neighbor = slots.claim('neighbor', { x: 2, z: 2 }, player, unobstructed)!;
     expect(neighbor.index).toBe(first.index + 1);
 
     world.createCollider(
@@ -55,6 +56,22 @@ it('lets an adjacent zombie reach bite range beside a zombie already biting', as
         true,
       ),
     ).toBeNull();
+  } finally {
+    world.free();
+  }
+});
+
+it('checks the last part of a bite even after a clear approach sweep', async () => {
+  await rapier.init();
+  const world = new rapier.World({ x: 0, y: 0, z: 0 });
+  try {
+    world.createCollider(rapier.ColliderDesc.cuboid(0.02, 1, 1).setTranslation(-0.36, 1, 0));
+    world.step();
+    const probe = createZombieObstacleProbe(rapier, world);
+    probe.setHeight(1);
+    const stop = { x: -0.79, z: 0 };
+    expect(probe.canWalk({ x: -2, z: 0 }, stop)).toBe(true);
+    expect(probe.canSee(stop, { x: 0, z: 0 })).toBe(false);
   } finally {
     world.free();
   }
