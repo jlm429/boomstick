@@ -189,7 +189,7 @@ function TargetVisual({
         raycast={depleted ? () => null : undefined}
       >
         <circleGeometry args={[0.23, 24]} />
-        <meshBasicMaterial color={depleted ? '#665c3d' : '#c89147'} />
+        <meshBasicMaterial color={depleted ? '#665c3d' : '#eda83a'} />
       </mesh>
       <group
         ref={meterRef}
@@ -538,6 +538,7 @@ function ReloadInput({
 }
 
 export function CombatScene({
+  showTargets,
   zombieRendererReady,
   active,
   playerLifeState,
@@ -546,6 +547,7 @@ export function CombatScene({
   onWeaponStateChange,
   touchInput,
 }: {
+  showTargets: boolean;
   zombieRendererReady: boolean;
   active: boolean;
   playerLifeState: PlayerLifeState;
@@ -775,7 +777,7 @@ export function CombatScene({
   return (
     <>
       <BreakableLights brokenLightIds={impactState.brokenLightIds} onLightHit={hitLight} />
-      <TargetVisuals onHealthChange={updateTargetHealth} />
+      {showTargets && <TargetVisuals onHealthChange={updateTargetHealth} />}
       <ImpactParticles pool={surfacePool} active={active} clear={playerLifeState !== 'alive'} />
       <Shotgun
         active={active}

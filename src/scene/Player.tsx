@@ -8,6 +8,7 @@ import {
   JUMP_VELOCITY,
   MAX_FRAME_DELTA,
   MOVE_SPEED,
+  PLAYER_COLLIDER_RADIUS,
   PLAYER_SPAWN,
 } from '../game/constants';
 import {
@@ -288,7 +289,7 @@ export function Player({
       friction={0}
       linearDamping={7}
     >
-      <CapsuleCollider args={[0.45, 0.34]} />
+      <CapsuleCollider args={[0.45, PLAYER_COLLIDER_RADIUS]} />
     </RigidBody>
   );
 }

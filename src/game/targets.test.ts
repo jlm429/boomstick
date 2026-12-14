@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { PLAYER_SPAWN } from './constants';
 import {
   ARENA_TARGETS,
   BASE_SHOTGUN_DAMAGE,
@@ -72,4 +73,17 @@ describe('arena targets', () => {
     expect(depleted).toMatchObject({ health: 0, reacted: true });
     expect(laterHit).toEqual({ health: 0, damage: 0, reacted: false });
   });
+});
+
+it('keeps all four board faces distinct along the spawn sightline', () => {
+  const faces = ARENA_TARGETS.map(({ position: [x, , z], halfExtents: [w, , d] }) => {
+    const depth = PLAYER_SPAWN[2] - z;
+    const angles = [x - w, x + w].flatMap((edge) => [
+      (edge - PLAYER_SPAWN[0]) / (depth - d),
+      (edge - PLAYER_SPAWN[0]) / (depth + d),
+    ]);
+    return { left: Math.min(...angles), right: Math.max(...angles) };
+  }).sort((a, b) => a.left - b.left);
+  for (let i = 1; i < faces.length; i++)
+    expect(faces[i].left).toBeGreaterThan(faces[i - 1].right);
 });

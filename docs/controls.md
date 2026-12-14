@@ -76,10 +76,10 @@ with distance from the shot origin and accuracy on the target face. A depleted t
 dims, and no longer reacts to hits. The HUD prompts you to shoot all targets to begin zombie
 practice and shows how many you have cleared. Clearing the last target starts a 3, 2, 1 countdown.
 If the renderer still needs time after the countdown, the HUD shows **Preparing zombie encounter…**
-for up to two more seconds of active play. When the encounter starts, target collision is removed
-and five zombies appear together from behind existing arena structures.
-The zombies pursue at subtly varied, lifetime-stable speeds with staggered run cycles. Each claims
-a distinct approach position near the player and attacks independently when it faces the player
+for up to two more seconds of active play. When the encounter starts, the boards and stands clear away with their colliders.
+Five zombies appear together from behind existing arena structures.
+The zombies pursue at subtly varied, lifetime-stable speeds with staggered run cycles. They route around cover,
+yield to nearby zombies and take available attack positions. Each attacks when it faces the player
 within the 0.80-unit bite range and has a clear line of sight. It resumes pursuit if the player
 moves out of reach or behind cover. A valid bite lands after a 240-millisecond windup, deals 5
 damage, produces a brief subtle red burst, and begins a 1.25-second cooldown. Leaving range or the

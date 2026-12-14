@@ -10,15 +10,19 @@ import {
 import type { ImpactSound, ShotImpactHandler } from '../game/impacts';
 import { SurfaceFinish } from './SurfaceFinish';
 import { industrialBlockGeometry } from './industrialGeometry';
+import { yardPaint } from './yardPaint';
 import { ArenaSky } from './ArenaSky';
+import { YardSkyline } from './YardSkyline';
 
 const onSurfaceImpact: ShotImpactHandler = () => 'wall';
 const WALL_TEXTURE_REPEAT = [12, 2] as const;
 
 function ArenaMesh({ block }: { block: ArenaBlock }) {
-  const { position, halfExtents, color } = block;
+  const { position, halfExtents } = block;
   const floor = block.id === 'floor';
   const industrial = /cover|pillar|landmark/.test(block.id);
+  const paint = useMemo(() => (industrial ? null : yardPaint(block)), [industrial, block]);
+  useEffect(() => () => paint?.dispose(), [paint]);
   const geometry = useMemo(
     () =>
       industrial
@@ -37,11 +41,11 @@ function ArenaMesh({ block }: { block: ArenaBlock }) {
         {industrial ? (
           <meshBasicMaterial visible={false} />
         ) : (
-          <meshStandardMaterial color={color} roughness={1} bumpScale={floor ? 0.075 : 0.045}>
+          <meshStandardMaterial map={paint} roughness={1} bumpScale={floor ? 0.042 : 0.025}>
             {floor ? (
-              <SurfaceFinish variant="gravel" repeat={7} tint />
+              <SurfaceFinish variant="gravel" repeat={10} />
             ) : (
-              <SurfaceFinish repeat={WALL_TEXTURE_REPEAT} tint />
+              <SurfaceFinish repeat={WALL_TEXTURE_REPEAT} />
             )}
           </meshStandardMaterial>
         )}
@@ -174,14 +178,15 @@ export function ArenaVisuals() {
   return (
     <>
       <color attach="background" args={[ARENA_RENDER_CONFIG.background]} />
-      <fog attach="fog" args={[ARENA_RENDER_CONFIG.background, 24, 65]} />
+      <fog attach="fog" args={[ARENA_RENDER_CONFIG.background, 30, 80]} />
       <ArenaSky />
+      <YardSkyline />
       <ambientLight {...ARENA_RENDER_CONFIG.ambientLight} />
-      <hemisphereLight intensity={1.7} color="#d5e4ee" groundColor="#777162" />
+      <hemisphereLight intensity={1.55} color="#c5e2ff" groundColor="#716454" />
       <directionalLight
-        position={[-12, 16, 9]}
-        intensity={2.1}
-        color="#fff0d6"
+        position={[-16, 16, 8]}
+        intensity={2.85}
+        color="#ffdfb6"
         castShadow
         shadow-mapSize={[512, 512]}
         shadow-bias={-0.0004}

@@ -1,6 +1,7 @@
 export const APP_VERSION = '0.1.0';
 export const ARENA_HALF_EXTENT = 24;
 export const PLAYER_SPAWN: [number, number, number] = [0, 1.2, 12];
+export const PLAYER_COLLIDER_RADIUS = 0.34;
 export const MOVE_SPEED = 8;
 export const JUMP_VELOCITY = 7.2;
 export const CAMERA_EYE_OFFSET = 0.68;

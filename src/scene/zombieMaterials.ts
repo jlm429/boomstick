@@ -16,7 +16,7 @@ export function prepareZombieMaterials(model: Group) {
       if (material instanceof MeshPhongMaterial) {
         const skin = material.name.includes('_body_');
         material.emissiveIntensity = 0;
-        material.color.set(skin ? '#e6ebd8' : '#bfc9c6');
+        material.color.set(skin ? '#f2f4e6' : '#d3e2e5');
         material.shininess = skin ? 16 : 7;
         material.specular.set(skin ? '#393b32' : '#1d2220');
         material.normalScale.multiplyScalar(skin ? 0.8 : 0.65);

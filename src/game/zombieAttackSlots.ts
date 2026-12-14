@@ -10,16 +10,12 @@ export type ZombieAttackSlotTarget = Readonly<{
   position: ZombieAttackSlotPoint;
 }>;
 
-const angleForIndex = (index: number, offset: number) =>
-  ((index + offset) * Math.PI * 2) / ZOMBIE_ATTACK_SLOT_COUNT;
-
-const pointOnRing = (
+export const pointOnRing = (
   playerPosition: ZombieAttackSlotPoint,
   index: number,
   radius: number,
-  offset = 0,
 ): ZombieAttackSlotPoint => {
-  const angle = angleForIndex(index, offset);
+  const angle = (index * Math.PI * 2) / ZOMBIE_ATTACK_SLOT_COUNT;
   return {
     x: playerPosition.x + Math.sin(angle) * radius,
     z: playerPosition.z + Math.cos(angle) * radius,
@@ -33,106 +29,65 @@ const squaredDistance = (from: ZombieAttackSlotPoint, to: ZombieAttackSlotPoint)
 };
 
 export class ZombieAttackSlotCoordinator {
-  private readonly attackOwners = new Map<number, string>();
-  private readonly attackAssignments = new Map<string, number>();
-  private readonly waitingAssignments = new Map<string, number>();
-  private readonly waitingOwners = new Map<number, string>();
+  readonly positions = new Map<string, ZombieAttackSlotPoint>();
+  private readonly owners = {
+    attack: new Map<number, string>(),
+    waiting: new Map<number, string>(),
+  };
 
   claim(
     zombieId: string,
     zombiePosition: ZombieAttackSlotPoint,
     playerPosition: ZombieAttackSlotPoint,
-  ): ZombieAttackSlotTarget {
-    const existingAttackSlot = this.attackAssignments.get(zombieId);
-    if (existingAttackSlot !== undefined) {
-      return this.attackTarget(existingAttackSlot, playerPosition);
+    reachable: (point: ZombieAttackSlotPoint) => boolean = () => true,
+  ): ZombieAttackSlotTarget | null {
+    // Always try the inner ring first so a waiting actor can take a new opening.
+    for (const kind of ['attack', 'waiting'] as const) {
+      const owners = this.owners[kind];
+      const radius =
+        kind === 'attack' ? ZOMBIE_ATTACK_SLOT_RADIUS : ZOMBIE_ATTACK_WAITING_RADIUS;
+      let closest: ZombieAttackSlotTarget | null = null;
+      let best = Infinity;
+      for (let index = 0; index < ZOMBIE_ATTACK_SLOT_COUNT; index++) {
+        const owner = owners.get(index);
+        if (owner !== undefined && owner !== zombieId) continue;
+        const position = pointOnRing(playerPosition, index, radius);
+        const distance = squaredDistance(zombiePosition, position);
+        if (owner !== zombieId && distance >= best) continue;
+        if (!reachable(position)) continue;
+        if (owner === zombieId) return { kind, index, position };
+        closest = { kind, index, position };
+        best = distance;
+      }
+      if (closest) {
+        this.release(zombieId);
+        owners.set(closest.index, zombieId);
+        return closest;
+      }
+      this.releaseFrom(owners, zombieId);
     }
+    return null;
+  }
 
-    const availableAttackSlot = this.nearestAvailableAttackSlot(zombiePosition, playerPosition);
-    if (availableAttackSlot !== null) {
-      this.releaseWaitingAssignment(zombieId);
-      this.attackAssignments.set(zombieId, availableAttackSlot);
-      this.attackOwners.set(availableAttackSlot, zombieId);
-      return this.attackTarget(availableAttackSlot, playerPosition);
+  private releaseFrom(owners: Map<number, string>, zombieId: string) {
+    for (const [index, owner] of owners) {
+      if (owner === zombieId) owners.delete(index);
     }
-
-    const waitingSlot =
-      this.waitingAssignments.get(zombieId) ?? this.claimWaitingSlot(zombieId);
-    return {
-      kind: 'waiting',
-      index: waitingSlot,
-      position: pointOnRing(
-        playerPosition,
-        waitingSlot % ZOMBIE_ATTACK_SLOT_COUNT,
-        ZOMBIE_ATTACK_WAITING_RADIUS,
-        0.5,
-      ),
-    };
   }
 
   release(zombieId: string) {
-    const attackSlot = this.attackAssignments.get(zombieId);
-    if (attackSlot !== undefined) {
-      this.attackAssignments.delete(zombieId);
-      this.attackOwners.delete(attackSlot);
-    }
-    this.releaseWaitingAssignment(zombieId);
+    this.releaseFrom(this.owners.attack, zombieId);
+    this.releaseFrom(this.owners.waiting, zombieId);
   }
 
   reset() {
-    this.attackOwners.clear();
-    this.attackAssignments.clear();
-    this.waitingAssignments.clear();
-    this.waitingOwners.clear();
+    this.positions.clear();
+    this.owners.attack.clear();
+    this.owners.waiting.clear();
   }
 
   getAttackSlot(zombieId: string) {
-    return this.attackAssignments.get(zombieId) ?? null;
-  }
-
-  private nearestAvailableAttackSlot(
-    zombiePosition: ZombieAttackSlotPoint,
-    playerPosition: ZombieAttackSlotPoint,
-  ) {
-    let nearestSlot: number | null = null;
-    let nearestDistance = Infinity;
-    for (let index = 0; index < ZOMBIE_ATTACK_SLOT_COUNT; index += 1) {
-      if (this.attackOwners.has(index)) continue;
-      const distance = squaredDistance(
-        zombiePosition,
-        pointOnRing(playerPosition, index, ZOMBIE_ATTACK_SLOT_RADIUS),
-      );
-      if (distance < nearestDistance) {
-        nearestSlot = index;
-        nearestDistance = distance;
-      }
-    }
-    return nearestSlot;
-  }
-
-  private attackTarget(
-    index: number,
-    playerPosition: ZombieAttackSlotPoint,
-  ): ZombieAttackSlotTarget {
-    return {
-      kind: 'attack',
-      index,
-      position: pointOnRing(playerPosition, index, ZOMBIE_ATTACK_SLOT_RADIUS),
-    };
-  }
-
-  private claimWaitingSlot(zombieId: string) {
-    let index = 0;
-    while (this.waitingOwners.has(index)) index += 1;
-    this.waitingAssignments.set(zombieId, index);
-    this.waitingOwners.set(index, zombieId);
-    return index;
-  }
-
-  private releaseWaitingAssignment(zombieId: string) {
-    const waitingSlot = this.waitingAssignments.get(zombieId);
-    if (waitingSlot === undefined) return;
-    this.waitingAssignments.delete(zombieId);
-    this.waitingOwners.delete(waitingSlot);
+    for (const [index, owner] of this.owners.attack) if (owner === zombieId) return index;
+    return null;
   }
 }

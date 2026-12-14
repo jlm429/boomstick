@@ -29,7 +29,7 @@ function tileNoise(x: number, y: number, cells: number) {
   );
 }
 
-function surfaceTile(variant: SurfaceVariant) {
+export function surfaceTile(variant: SurfaceVariant) {
   const cached = tiles.get(variant);
   if (cached) return cached;
   const data = new Uint8Array(SIZE * SIZE * 4);

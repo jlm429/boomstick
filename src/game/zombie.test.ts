@@ -18,9 +18,7 @@ import {
   interruptZombieBehavior,
   isZombieCorpseExpired,
   isZombieFacingPlayer,
-  selectDirectZombieSteering,
   selectZombieFacingDirection,
-  selectZombieSteering,
   zombieMovementSpeed,
 } from './zombie';
 
@@ -318,68 +316,5 @@ describe('zombie steering', () => {
     expect(selectZombieFacingDirection('chase', playerDirection, slotMovementDirection)).toBe(
       slotMovementDirection,
     );
-  });
-
-  it('checks only the direct sweep when evaluating a reserved slot', () => {
-    const blocked = vi.fn(() => true);
-    expect(selectDirectZombieSteering({ x: 3, z: 4 }, 5, blocked)).toBeNull();
-    expect(blocked).toHaveBeenCalledExactlyOnceWith(
-      { x: expect.closeTo(0.6), z: expect.closeTo(0.8) },
-      5,
-    );
-    expect(selectDirectZombieSteering({ x: 0, z: -2 }, 2, () => false)).toEqual({
-      direction: { x: 0, z: -1 },
-      directPathClear: true,
-      side: null,
-    });
-  });
-
-  it('keeps direct pursuit on a proven clear path', () => {
-    const steering = selectZombieSteering({ x: 0, z: 8 }, 8, null, () => false);
-
-    expect(steering).toEqual({
-      direction: { x: 0, z: 1 },
-      directPathClear: true,
-      side: null,
-    });
-  });
-
-  it('selects and preserves viable alternate steering while the direct path is blocked', () => {
-    const blockedDirections: number[] = [];
-    const first = selectZombieSteering({ x: 0, z: 8 }, 8, null, (direction) => {
-      blockedDirections.push(direction.x);
-      return Math.abs(direction.x) < 0.5;
-    });
-    const next = selectZombieSteering(
-      { x: 0, z: 7 },
-      7,
-      first.side,
-      (direction) => Math.abs(direction.x) < 0.5,
-    );
-
-    expect(blockedDirections[0]).toBe(0);
-    expect(first.directPathClear).toBe(false);
-    expect(first.direction.x).not.toBe(0);
-    expect(first.direction.z).toBeGreaterThan(0);
-    expect(next.side).toBe(first.side);
-    expect(Math.sign(next.direction.x)).toBe(Math.sign(first.direction.x));
-  });
-
-  it('stops instead of selecting a direction through surrounding geometry', () => {
-    expect(selectZombieSteering({ x: 0, z: 8 }, 8, 1, () => true)).toEqual({
-      direction: { x: 0, z: 0 },
-      directPathClear: false,
-      side: 1,
-    });
-  });
-
-  it('stays on the chosen side even if the other side offers a shallower turn', () => {
-    const steer = (direction: { x: number; z: number }) =>
-      direction.x > -0.8 && direction.x < 0.5;
-    expect(selectZombieSteering({ x: 0, z: 8 }, 8, 1, steer)).toMatchObject({
-      direction: { x: -Math.sin(Math.PI / 3) },
-      directPathClear: false,
-      side: 1,
-    });
   });
 });

@@ -161,6 +161,7 @@ function RunScene({
   | 'touchInput'
 > & { zombieRendererReady: boolean }) {
   const [encounterState, setEncounterState] = useState(createEncounterState);
+  const showTargets = trainingTargetsHaveCollision(encounterState);
   const removedZombieIdsRef = useRef<ReadonlySet<TrainingZombieId>>(new Set());
   const updateEncounterState = useCallback(
     (state: EncounterState) => {
@@ -185,6 +186,7 @@ function RunScene({
   return (
     <>
       <CombatScene
+        showTargets={showTargets}
         zombieRendererReady={zombieRendererReady}
         active={active}
         playerLifeState={playerLifeState}
@@ -197,7 +199,7 @@ function RunScene({
         <Physics gravity={[0, -20, 0]} maxCcdSubsteps={2} paused={!active} timeStep={1 / 60}>
           <PhysicsDiagnostics />
           <ArenaColliders />
-          {trainingTargetsHaveCollision(encounterState) && <TargetColliders />}
+          {showTargets && <TargetColliders />}
           <Player
             active={active}
             invertY={invertY}

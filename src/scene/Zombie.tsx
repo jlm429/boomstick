@@ -46,19 +46,16 @@ import {
   interruptZombieBehavior,
   isZombieCorpseExpired,
   isZombieFacingPlayer,
-  selectDirectZombieSteering,
-  selectZombieFacingDirection,
-  selectZombieSteering,
   zombieMovementSpeed,
-  type PlanarDirection,
   type ZombieBehaviorMode,
   type ZombieBehaviorState,
-  type ZombieSteeringSide,
   type TrainingZombieSpawn,
 } from '../game/zombie';
 import { WEAK_ZOMBIE_ATTACK, ZombieAttackController } from '../game/zombieAttack';
+import { ZombiePursuit } from '../game/zombiePursuit';
 import type { ZombieAttackSlotCoordinator } from '../game/zombieAttackSlots';
 import {
+  ZombieGait,
   applyZombieAnimationTimeScales,
   createInitialZombieWalkPhaseApplier,
   transitionZombieAnimation,
@@ -87,9 +84,6 @@ const MODEL_FLOOR_OFFSET = 0.16;
 const COLLIDER_HALF_HEIGHT = 0.6;
 const COLLIDER_RADIUS = ZOMBIE_COLLIDER_RADIUS;
 const COLLIDER_CENTER_Y = COLLIDER_HALF_HEIGHT + COLLIDER_RADIUS;
-const TURN_SPEED_RADIANS = 7;
-const SLOT_APPROACH_DISTANCE = 2.5;
-const NO_MOVEMENT = { x: 0, z: 0 };
 const biteDirection = new Vector3();
 
 const animationForMode = (mode: ZombieBehaviorMode): ZombieAnimation => {
@@ -97,9 +91,6 @@ const animationForMode = (mode: ZombieBehaviorMode): ZombieAnimation => {
   if (mode === 'dead') return 'dying';
   return mode;
 };
-
-const normalizedAngleDelta = (from: number, to: number) =>
-  Math.atan2(Math.sin(to - from), Math.cos(to - from));
 
 function BiteBurstEffect({
   active,
@@ -193,7 +184,6 @@ function ZombieActor({
   const animationRef = useRef<ZombieAnimation>('idle');
   const behaviorRef = useRef<ZombieBehaviorState>(createZombieBehaviorState());
   const removedRef = useRef(false);
-  const steeringSideRef = useRef<ZombieSteeringSide>(null);
   const pelletDistancesRef = useRef<number[]>([]);
   const nextBiteBurstIdRef = useRef(1);
   const biteBurstRef = useRef<BiteBurst | null>(null);
@@ -218,6 +208,11 @@ function ZombieActor({
     () => createZombieObstacleProbe(rapier, world),
     [rapier, world],
   );
+  const pursuit = useMemo(
+    () => new ZombiePursuit(spawn.id, attackSlots, obstacleProbe),
+    [spawn.id, attackSlots, obstacleProbe],
+  );
+  const [gait] = useState(() => new ZombieGait());
   const modelAsset = useFBX(ZOMBIE_ASSET_URLS.model);
   const idleAsset = useFBX(ZOMBIE_ASSET_URLS.idle);
   const runAsset = useFBX(ZOMBIE_ASSET_URLS.run);
@@ -282,9 +277,10 @@ function ZombieActor({
     playerAliveRef.current = playerAlive;
     if (!active || !playerAlive) {
       attackControllerRef.current?.cancel();
-      attackSlots.release(spawn.id);
+      pursuit.reset();
+      gait.reset();
     }
-  }, [active, attackSlots, playerAlive, spawn.id]);
+  }, [active, gait, playerAlive, pursuit]);
 
   const applyBehavior = (next: ZombieBehaviorState, restartAnimation = false) => {
     const previousMode = behaviorRef.current.mode;
@@ -350,9 +346,9 @@ function ZombieActor({
   useEffect(() => () => zombieAudio.stop(), [zombieAudio]);
   useEffect(
     () => () => {
-      attackSlots.release(spawn.id);
+      pursuit.reset();
     },
-    [attackSlots, spawn.id],
+    [pursuit],
   );
 
   const onShotImpacts: ShotImpactBatchHandler = (impacts) => {
@@ -390,7 +386,7 @@ function ZombieActor({
     }
     if (result.state.dead) {
       attackControllerRef.current?.cancel();
-      attackSlots.release(spawn.id);
+      pursuit.reset();
     }
     applyBehavior(interruptZombieBehavior(behaviorRef.current, result.state.dead), true);
     return 'wall';
@@ -416,6 +412,8 @@ function ZombieActor({
     const rigidBody = bodyRef.current;
     if (!rigidBody || !active) return;
     if (!safeFrame) {
+      gait.reset();
+      pursuit.reset();
       attackControllerRef.current?.update(false, false);
       if (animationRef.current === 'attack') {
         zombieAudio.stop();
@@ -451,11 +449,10 @@ function ZombieActor({
       z: camera.position.z - position.z,
     };
     const distance = Math.hypot(toPlayer.x, toPlayer.z);
-    obstacleProbe.setOrigin(position.x, position.y + COLLIDER_CENTER_Y, position.z);
+    obstacleProbe.setHeight(position.y + COLLIDER_CENTER_Y);
     const directPathClear =
       distance <= 0 ||
-      (distance <= WEAK_ZOMBIE_ATTACK.range &&
-        obstacleProbe.hasClearBitePath(toPlayer, distance));
+      (distance <= WEAK_ZOMBIE_ATTACK.range && obstacleProbe.canSee(position, camera.position));
     const hitAction = actionsRef.current.hit;
     const hitDuration = hitAction ? hitAction.getClip().duration / hitAction.timeScale : 0;
     applyBehavior(
@@ -467,63 +464,25 @@ function ZombieActor({
       }),
     );
     const mode = behaviorRef.current.mode;
-    const nearPlayer =
-      playerAlive &&
-      distance <= SLOT_APPROACH_DISTANCE &&
-      (mode === 'chase' || mode === 'attack');
-    const slotTarget = nearPlayer
-      ? attackSlots.claim(spawn.id, position, camera.position)
-      : null;
-    if (!nearPlayer) attackSlots.release(spawn.id);
-    let movementDirection: PlanarDirection = NO_MOVEMENT;
-    let distanceToGoal = distance;
-    if (mode === 'chase' && playerAlive) {
-      let slotSteering = null;
-      // A player backed against cover can move a reserved slot inside that cover.
-      if (slotTarget) {
-        const toSlot = {
-          x: slotTarget.position.x - position.x,
-          z: slotTarget.position.z - position.z,
-        };
-        const slotDistance = Math.hypot(toSlot.x, toSlot.z);
-        slotSteering = selectDirectZombieSteering(
-          toSlot,
-          slotDistance,
-          obstacleProbe.isBlocked,
-        );
-        if (slotSteering) distanceToGoal = slotDistance;
-      }
-      const steering =
-        slotSteering ??
-        selectZombieSteering(
-          toPlayer,
-          distance,
-          steeringSideRef.current,
-          obstacleProbe.isBlocked,
-        );
-      movementDirection = steering.direction;
-      steeringSideRef.current = steering.side;
+    const travel = gait.update(position, delta, movementSpeed);
+    if (actionsRef.current.run) {
+      actionsRef.current.run.timeScale = travel * motionVariation.speedMultiplier;
     }
-    const facingDirection = selectZombieFacingDirection(mode, toPlayer, movementDirection);
-    let speed = 0;
-    if (visualRef.current && (facingDirection.x !== 0 || facingDirection.z !== 0)) {
-      const targetAngle = Math.atan2(facingDirection.x, facingDirection.z);
-      const turn = normalizedAngleDelta(visualRef.current.rotation.y, targetAngle);
-      visualRef.current.rotation.y +=
-        Math.sign(turn) * Math.min(Math.abs(turn), TURN_SPEED_RADIANS * delta);
-      if (mode === 'chase') {
-        speed =
-          Math.min(movementSpeed, distanceToGoal / delta) *
-          Math.max(0, Math.cos(targetAngle - visualRef.current.rotation.y));
-      }
-    }
+    const motion =
+      playerAlive && visualRef.current
+        ? pursuit.step(
+            position,
+            camera.position,
+            mode,
+            visualRef.current.rotation.y,
+            movementSpeed,
+            delta,
+          )
+        : null;
+    if (visualRef.current && motion) visualRef.current.rotation.y = motion.yaw;
     const velocity = rigidBody.linvel();
     rigidBody.setLinvel(
-      {
-        x: movementDirection.x * speed,
-        y: Number.isFinite(velocity.y) ? velocity.y : 0,
-        z: movementDirection.z * speed,
-      },
+      { x: motion?.x ?? 0, y: Number.isFinite(velocity.y) ? velocity.y : 0, z: motion?.z ?? 0 },
       true,
     );
     const aligned =
@@ -534,7 +493,7 @@ function ZombieActor({
     attackControllerRef.current?.update(canBite, canBite);
     if (mode !== 'hit' && !(canBite && animationRef.current === 'attack')) {
       if (animationRef.current === 'attack') zombieAudio.stop();
-      changeAnimation(speed > 0 ? 'run' : 'idle');
+      changeAnimation(playerAlive && mode === 'chase' && travel > 0 ? 'run' : 'idle');
     }
   });
 

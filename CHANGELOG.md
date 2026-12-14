@@ -4,6 +4,9 @@ All notable changes are documented here.
 
 ## Unreleased
 
+- Added a sunlit industrial skyline, numbered concrete bays and worn lane markings. All four targets are visible from spawn and clear away when pursuit begins.
+- Zombies round cover, follow players into corners and yield to each other. Their gait now follows actual movement.
+
 - Restyled the practice arena with weathered concrete, gravel, daylight, and mounted targets. The HUD now tracks how many targets are cleared before zombie practice.
 - Warmed the zombie renderer during arena entry and tightened pursuit around cover and bite facing.
 

@@ -8,36 +8,30 @@ export function createZombieObstacleProbe(
   world: RapierContext['world'],
 ) {
   const ray = new rapier.Ray({ x: 0, y: 0, z: 0 }, { x: 0, y: 0, z: 1 });
-  // Leave room for Rapier's contact slop when sweeping parallel to a surface.
-  const body = new rapier.Ball(ZOMBIE_COLLIDER_RADIUS - 0.02);
+  // Allow Rapier's contact slop when sweeping parallel to a surface.
+  const body = new rapier.Ball(ZOMBIE_COLLIDER_RADIUS - 0.003);
   const fixed = rapier.QueryFilterFlags.ONLY_FIXED;
+  const segment = (from: PlanarDirection, to: PlanarDirection) => {
+    ray.origin.x = from.x;
+    ray.origin.z = from.z;
+    ray.dir.x = to.x - from.x;
+    ray.dir.z = to.z - from.z;
+  };
 
   return {
-    setOrigin(x: number, y: number, z: number) {
-      ray.origin.x = x;
+    setHeight(y: number) {
       ray.origin.y = y;
-      ray.origin.z = z;
     },
-    isBlocked(direction: PlanarDirection, distance: number) {
-      ray.dir.x = direction.x;
-      ray.dir.z = direction.z;
+    canWalk(from: PlanarDirection, to: PlanarDirection) {
+      segment(from, to);
       return (
-        world.castShape(
-          ray.origin,
-          IDENTITY_ROTATION,
-          ray.dir,
-          body,
-          0,
-          distance,
-          false,
-          fixed,
-        ) !== null
+        world.castShape(ray.origin, IDENTITY_ROTATION, ray.dir, body, 0, 1, false, fixed) ===
+        null
       );
     },
-    hasClearBitePath(toPlayer: PlanarDirection, distance: number) {
-      ray.dir.x = toPlayer.x / distance;
-      ray.dir.z = toPlayer.z / distance;
-      return world.castRay(ray, distance, true, fixed) === null;
+    canSee(from: PlanarDirection, to: PlanarDirection) {
+      segment(from, to);
+      return world.castRay(ray, 1, true, fixed) === null;
     },
   };
 }
