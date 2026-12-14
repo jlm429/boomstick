@@ -60,16 +60,18 @@ describe('MobileControls', () => {
       [80, 0, 10.1, false],
     ] as const) {
       trigger.mockClear();
-      const down = createEvent.pointerDown(look, edge);
-      const up = createEvent.pointerUp(look, {
-        ...edge,
-        clientX: 92 + dx,
-        clientY: 50 + dy,
-      });
-      Object.defineProperty(up, 'timeStamp', { value: down.timeStamp + ms });
+      const down = at(createEvent.pointerDown(look, edge), 100);
+      const move = at(
+        createEvent.pointerMove(look, { ...edge, clientX: 98, clientY: 58 }),
+        120,
+      );
+      const up = at(
+        createEvent.pointerUp(look, { ...edge, clientX: 92 + dx, clientY: 50 + dy }),
+        down.timeStamp + ms,
+      );
       fireEvent(look, down);
       expect(look).toHaveAttribute('data-pressed', 'true');
-      fireEvent.pointerMove(look, { ...edge, clientX: 98, clientY: 58 });
+      fireEvent(look, move);
       expect(input.movement()).toEqual([0, 0]);
       expect(input.consumeLook()).toEqual([0, 0]);
       expect(trigger).not.toHaveBeenCalled();
