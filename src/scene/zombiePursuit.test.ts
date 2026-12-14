@@ -25,7 +25,7 @@ const distance = (a: PlanarDirection, b: PlanarDirection) => Math.hypot(a.x - b.
 
 function simulate(
   goal: PlanarDirection,
-  spawns: readonly TrainingZombieSpawn[],
+  spawns: readonly (TrainingZombieSpawn & { approachFrom?: PlanarDirection })[],
   seconds: number,
   multiplier: number | readonly number[] = 1,
   change?: 'remove-front' | PlanarDirection,
@@ -52,7 +52,7 @@ function simulate(
       player,
     );
     const slots = new ZombieAttackSlotCoordinator();
-    const actors = spawns.map(({ position, rotation, id }, index) => {
+    const actors = spawns.map(({ position, rotation, id, approachFrom }, index) => {
       const body = bodyAt(...position, 6);
       slots.positions.set(id, body.translation());
       world.createCollider(
@@ -64,6 +64,7 @@ function simulate(
       const probe = createZombieObstacleProbe(rapier, world);
       return {
         body,
+        approachFrom,
         yaw: rotation,
         probe,
         pursuit: new ZombiePursuit(id, slots, probe),
@@ -102,6 +103,9 @@ function simulate(
           minClearance = Math.min(minClearance, dx * dx + dz * dz);
         }
         probe.setHeight(p.y + 0.98);
+        if (step === 0 && actor.approachFrom) {
+          actor.pursuit.step(actor.approachFrom, target, 'chase', actor.yaw, actor.speed, dt);
+        }
         const toPlayer = { x: target.x - p.x, z: target.z - p.z };
         const range = distance(target, p);
         const attack = range <= ZOMBIE_ATTACK_DISTANCE && probe.canSee(p, target);
@@ -125,7 +129,12 @@ function simulate(
       if (actors.length === 1 && Number.isFinite(actors[0].firstBite)) break;
     }
     expect(Math.sqrt(minClearance)).toBeGreaterThan(ZOMBIE_COLLIDER_RADIUS - 0.01);
-    return { bites: actors.map((a) => a.firstBite), drift, reversals: actors[0].reversals };
+    return {
+      bites: actors.map((a) => a.firstBite),
+      ranges: actors.map((a) => distance(a.body.translation(), goal)),
+      drift,
+      reversals: actors[0].reversals,
+    };
   } finally {
     world.free();
   }
@@ -167,6 +176,25 @@ it.each([
     expect(Math.max(...result.bites), `offset ${offset}`).toBeLessThan(4);
     expect(result.drift).toBeLessThan(0.05);
   }
+});
+
+it('lets both grounded zombies round a shared turn at west cover', () => {
+  const pair = [
+    {
+      ...TRAINING_ZOMBIE_SPAWNS[0],
+      approachFrom: { x: -6, z: 2 },
+      position: [-4.675, 0, 3.175],
+    },
+    {
+      ...TRAINING_ZOMBIE_SPAWNS[1],
+      approachFrom: { x: -7, z: 2 },
+      position: [-3.925, 0, 3.025],
+    },
+  ] as const;
+  const result = simulate({ x: -7.5, z: 7.25 }, pair, 8);
+  expect(Math.max(...result.ranges)).toBeLessThan(2);
+  expect(Math.min(...result.bites)).toBeLessThan(8);
+  expect(result.drift).toBeLessThan(0.05);
 });
 
 it('does not drive a stationary player across the yard', () => {

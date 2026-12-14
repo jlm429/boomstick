@@ -33,7 +33,6 @@ import {
   isBiteBurstComplete,
   type BiteBurst,
 } from '../game/biteParticles';
-import { MAX_FRAME_DELTA } from '../game/constants';
 import type { ShotImpactBatchHandler } from '../game/impacts';
 import {
   ZOMBIE_COLLIDER_RADIUS,
@@ -78,6 +77,7 @@ import { ImpactParticles } from './ImpactParticles';
 import { BLOOD_POOL_CAPACITY, ImpactParticlePool } from './particlePool';
 import { ZombiePoseOverlay } from './zombiePose';
 import { createZombieObstacleProbe } from './zombieObstacleProbe';
+import { useZombieMotion } from './useZombieMotion';
 
 const MODEL_SCALE = 0.01;
 const MODEL_FLOOR_OFFSET = 0.16;
@@ -392,8 +392,25 @@ function ZombieActor({
     return 'wall';
   };
 
+  const safeFrameRef = useZombieMotion(
+    bodyRef,
+    visualRef,
+    () => active && playerAlive && !zombieRef.current.dead,
+    (position, yaw, delta) => {
+      obstacleProbe.setHeight(position.y + COLLIDER_CENTER_Y);
+      return pursuit.step(
+        position,
+        camera.position,
+        behaviorRef.current.mode,
+        yaw,
+        movementSpeed,
+        delta,
+      );
+    },
+  );
+
   useFrame((_, delta) => {
-    const safeFrame = Number.isFinite(delta) && delta > 0 && delta <= MAX_FRAME_DELTA;
+    const safeFrame = safeFrameRef.current;
     if (active && safeFrame) {
       pose.restore();
       updateZombieAnimationBlend(actionsRef.current, delta);
@@ -468,23 +485,6 @@ function ZombieActor({
     if (actionsRef.current.run) {
       actionsRef.current.run.timeScale = travel * motionVariation.speedMultiplier;
     }
-    const motion =
-      playerAlive && visualRef.current
-        ? pursuit.step(
-            position,
-            camera.position,
-            mode,
-            visualRef.current.rotation.y,
-            movementSpeed,
-            delta,
-          )
-        : null;
-    if (visualRef.current && motion) visualRef.current.rotation.y = motion.yaw;
-    const velocity = rigidBody.linvel();
-    rigidBody.setLinvel(
-      { x: motion?.x ?? 0, y: Number.isFinite(velocity.y) ? velocity.y : 0, z: motion?.z ?? 0 },
-      true,
-    );
     const aligned =
       mode === 'attack' &&
       visualRef.current !== null &&

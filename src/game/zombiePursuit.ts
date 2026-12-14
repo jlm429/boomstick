@@ -160,7 +160,7 @@ export class ZombiePursuit {
     return to;
   }
 
-  private destination(from: Point, player: Point, mode: ZombieBehaviorMode) {
+  private destination(from: Point, player: Point, mode: ZombieBehaviorMode, stride: number) {
     if (
       (mode === 'chase' || mode === 'attack') &&
       distance(from, player) <= slotApproachDistance
@@ -190,7 +190,8 @@ export class ZombiePursuit {
       !this.goal ||
       distance(player, this.goal) > 1.5 ||
       distance(from, this.bend) < 0.08 ||
-      !this.probe.canWalk(from, this.bend)
+      !this.probe.canWalk(from, this.bend) ||
+      this.lane(from, this.bend, player) < stride
     ) {
       this.bend = firstBend(from, player, this.probe);
       this.goal = { x: player.x, z: player.z };
@@ -207,10 +208,9 @@ export class ZombiePursuit {
     delta: number,
   ) {
     this.slots.positions.set(this.id, from);
-    const destination = this.destination(from, player, mode);
-    // At high refresh rates several render frames can share one physics step.
-    const horizon = Math.max(delta, 1 / 30);
-    const to = mode === 'chase' ? this.steer(from, destination, speed * horizon) : destination;
+    const stride = speed * delta;
+    const destination = this.destination(from, player, mode, stride);
+    const to = mode === 'chase' ? this.steer(from, destination, stride) : destination;
     const length = distance(from, to);
     const movement = { x: to.x - from.x, z: to.z - from.z };
     const facing = selectZombieFacingDirection(
@@ -223,7 +223,7 @@ export class ZombiePursuit {
     yaw += Math.sign(turn) * Math.min(Math.abs(turn), turnSpeed * delta);
     const velocityScale =
       mode === 'chase' && length > 0
-        ? (Math.min(speed, this.lane(from, to, player) / horizon) *
+        ? (Math.min(speed, this.lane(from, to, player) / delta) *
             Math.max(0, Math.cos(angle - yaw))) /
           length
         : 0;
