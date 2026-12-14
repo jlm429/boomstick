@@ -39,22 +39,31 @@ export class ZombieAttackSlotCoordinator {
     zombieId: string,
     zombiePosition: ZombieAttackSlotPoint,
     playerPosition: ZombieAttackSlotPoint,
-    reachable: (point: ZombieAttackSlotPoint) => boolean,
+    access: (point: ZombieAttackSlotPoint) => 'clear' | 'blocked' | 'occupied',
   ): ZombieAttackSlotTarget | null {
+    let crowded = false;
     // Always try the inner ring first so a waiting actor can take a new opening.
     for (const kind of ['attack', 'waiting'] as const) {
       const owners = this.owners[kind];
+      if (kind === 'waiting' && !crowded) {
+        this.releaseFrom(owners, zombieId);
+        return null;
+      }
       const radius =
         kind === 'attack' ? ZOMBIE_ATTACK_SLOT_RADIUS : ZOMBIE_ATTACK_WAITING_RADIUS;
       let closest: ZombieAttackSlotTarget | null = null;
       let best = Infinity;
       for (let index = 0; index < ZOMBIE_ATTACK_SLOT_COUNT; index++) {
         const owner = owners.get(index);
-        if (owner !== undefined && owner !== zombieId) continue;
         const position = pointOnRing(playerPosition, index, radius);
         const distance = squaredDistance(zombiePosition, position);
         if (owner !== zombieId && distance >= best) continue;
-        if (!reachable(position)) continue;
+        const lane = access(position);
+        if (lane === 'blocked') continue;
+        if (lane === 'occupied' || (owner !== undefined && owner !== zombieId)) {
+          crowded = true;
+          continue;
+        }
         if (owner === zombieId) return { kind, index, position };
         closest = { kind, index, position };
         best = distance;

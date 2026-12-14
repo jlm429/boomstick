@@ -8,7 +8,7 @@ import {
 } from './zombieAttackSlots';
 
 const player = { x: 10, z: -4 };
-const unobstructed = () => true;
+const unobstructed = () => 'clear' as const;
 
 describe('zombie attack slots', () => {
   it('replaces the shared player-center path with nearest distinct ring targets', () => {
@@ -91,14 +91,37 @@ it('releases a blocked reservation, waits and then claims the newly open lane', 
   const slots = new ZombieAttackSlotCoordinator();
   const position = { x: 10, z: -2 };
   expect(slots.claim('first', position, player, unobstructed)?.index).toBe(0);
-  const waiting = slots.claim('first', position, player, (p) => p.z > player.z + 1);
+  const waiting = slots.claim('first', position, player, (p) =>
+    p.z > player.z + 1 ? 'clear' : 'occupied',
+  );
   expect(waiting?.kind).toBe('waiting');
   expect(slots.getAttackSlot('first')).toBeNull();
   expect(slots.claim('second', position, player, unobstructed)?.index).toBe(0);
-  expect(slots.claim('first', position, player, () => false)).toBeNull();
+  expect(slots.claim('first', position, player, () => 'blocked')).toBeNull();
   slots.release('second');
   expect(slots.claim('first', position, player, unobstructed)).toMatchObject({
     kind: 'attack',
+    index: 0,
+  });
+});
+
+it('releases a waiting slot when cover cuts off the occupied attack lane', () => {
+  const slots = new ZombieAttackSlotCoordinator();
+  const position = { x: 10, z: -2 };
+  expect(slots.claim('front', position, player, unobstructed)?.index).toBe(0);
+  const congested = (point: typeof player): 'clear' | 'blocked' =>
+    point.x === player.x && point.z > player.z ? 'clear' : 'blocked';
+  expect(slots.claim('first', position, player, congested)).toMatchObject({
+    kind: 'waiting',
+    index: 0,
+  });
+  expect(
+    slots.claim('first', position, player, (point) =>
+      point.z > player.z + 1 ? 'clear' : 'blocked',
+    ),
+  ).toBeNull();
+  expect(slots.claim('next', position, player, congested)).toMatchObject({
+    kind: 'waiting',
     index: 0,
   });
 });

@@ -51,6 +51,14 @@ function freeDistance(from: Point, to: Point, obstacle: Point, radius: number) {
   return chord <= 0 ? length : Math.min(length, Math.max(0, ahead - Math.sqrt(chord)));
 }
 
+function canReachSlot(from: Point, point: Point, player: Point, probe: Probe) {
+  return (
+    freeDistance(from, point, player, playerClearance) === distance(from, point) &&
+    probe.canWalk(from, point) &&
+    probe.canSee(point, player)
+  );
+}
+
 function approach(from: Point, player: Point, probe: Probe) {
   const range = distance(from, player);
   if (range === 0) return from;
@@ -67,12 +75,7 @@ function approach(from: Point, player: Point, probe: Probe) {
   for (let i = 0; i < ZOMBIE_ATTACK_SLOT_COUNT; i++) {
     const point = pointOnRing(player, i, ZOMBIE_ATTACK_SLOT_RADIUS);
     const length = distance(from, point);
-    if (
-      length < best &&
-      freeDistance(from, point, player, playerClearance) === length &&
-      probe.canWalk(from, point) &&
-      probe.canSee(point, player)
-    ) {
+    if (length < best && canReachSlot(from, point, player, probe)) {
       alternative = point;
       best = length;
     }
@@ -133,14 +136,21 @@ export class ZombiePursuit {
     this.goal = this.bend = null;
   }
 
-  private lane(from: Point, to: Point, player: Point) {
-    let length = freeDistance(from, to, player, playerClearance);
+  private neighborClearance(from: Point, to: Point) {
+    let length = Infinity;
     for (const [id, positions] of this.slots.positions) {
       if (id === this.id) continue;
       for (const position of positions)
         length = Math.min(length, freeDistance(from, to, position, zombieClearance));
     }
     return length;
+  }
+
+  private lane(from: Point, to: Point, player: Point) {
+    return Math.min(
+      freeDistance(from, to, player, playerClearance),
+      this.neighborClearance(from, to),
+    );
   }
 
   private steer(from: Point, to: Point, stride: number) {
@@ -168,15 +178,12 @@ export class ZombiePursuit {
       (mode === 'chase' || mode === 'attack') &&
       distance(from, player) <= slotApproachDistance
     ) {
-      const slot = this.slots.claim(
-        this.id,
-        from,
-        player,
-        (point) =>
-          this.lane(from, point, player) === distance(from, point) &&
-          this.probe.canWalk(from, point) &&
-          this.probe.canSee(point, player),
-      );
+      const slot = this.slots.claim(this.id, from, player, (point) => {
+        if (!canReachSlot(from, point, player, this.probe)) return 'blocked';
+        return this.neighborClearance(from, point) < distance(from, point)
+          ? 'occupied'
+          : 'clear';
+      });
       if (slot) {
         this.bend = null;
         return slot.position;

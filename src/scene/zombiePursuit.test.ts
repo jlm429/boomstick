@@ -167,6 +167,31 @@ it('rounds the wide west face without reversing across it', () => {
   }
 });
 
+it.each([-1, 1])(
+  'routes a grounded zombie around both west cover corners on side %i',
+  (side) => {
+    for (const end of [-1, 1]) {
+      for (const [x, z, playerX, playerZ] of [
+        [3.57, 1.51, 3.57, 0.1],
+        [3.6, 1.35, 2.55, 1.78],
+        [3.6, 1.15, 2.55, 1.78],
+      ]) {
+        const goal = { x: -8 + side * playerX, z: 5 + end * playerZ };
+        const spawn = {
+          ...TRAINING_ZOMBIE_SPAWNS[0],
+          position: [-8 + side * x, 0, 5 + end * z] as const,
+          rotation: Math.atan2(side * (playerX - x), end * (playerZ - z)),
+        };
+        const result = simulate(goal, [spawn], 4);
+        expect(result.bites[0], JSON.stringify({ goal, start: spawn.position })).toBeLessThan(
+          4,
+        );
+        expect(result.drift).toBeLessThan(0.05);
+      }
+    }
+  },
+);
+
 it.each([
   { x: 0, z: 4 },
   { x: 0, z: -4 },

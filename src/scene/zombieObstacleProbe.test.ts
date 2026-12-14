@@ -29,7 +29,7 @@ it('lets an adjacent zombie reach bite range beside a zombie already biting', as
   try {
     const slots = new ZombieAttackSlotCoordinator();
     const player = { x: 0, z: 0 };
-    const unobstructed = () => true;
+    const unobstructed = () => 'clear' as const;
     const first = slots.claim('first', { x: 0, z: 2 }, player, unobstructed)!;
     const neighbor = slots.claim('neighbor', { x: 2, z: 2 }, player, unobstructed)!;
     expect(neighbor.index).toBe(first.index + 1);
