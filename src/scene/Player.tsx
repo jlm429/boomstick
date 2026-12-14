@@ -36,12 +36,11 @@ import {
   type PlayerLifeState,
 } from '../game/playerHealth';
 import { DEVELOPMENT_DIAGNOSTICS, reportRuntimeDiagnostics } from './runtimeDiagnostics';
-import { aimOrientationFromClientPoint, applyCameraAim } from './shotDirection';
+import { applyCameraAim } from './shotDirection';
 
 const UP = new Vector3(0, 1, 0);
 const walkDirection = new Vector3();
 const cameraDirection = new Vector3();
-const tapAimDirection = new Vector3();
 const rotation = new Euler(0, 0, 0, 'YXZ');
 
 function resetBody(rigidBody: RapierRigidBody) {
@@ -67,7 +66,6 @@ export function Player({
   const body = useRef<RapierRigidBody>(null);
   const activeRef = useRef(active);
   const invertYRef = useRef(invertY);
-  const lifeStateRef = useRef(lifeState);
   const previousLifeState = useRef(lifeState);
   const pressed = useRef<PressedKeys>(createPressedKeys());
   const yaw = useRef(0);
@@ -101,7 +99,6 @@ export function Player({
   }, [invertY]);
 
   useEffect(() => {
-    lifeStateRef.current = lifeState;
     if (previousLifeState.current !== lifeState) {
       clearPressedKeys(pressed.current);
       touchInput.clear();
@@ -112,25 +109,13 @@ export function Player({
     }
   }, [lifeState, touchInput]);
 
-  useEffect(
-    () =>
-      touchInput.subscribeAction('aim-fire', (coordinates) => {
-        if (!coordinates || !activeRef.current || lifeStateRef.current !== 'alive') return;
-        applyPendingTouchLook();
-        const orientation = aimOrientationFromClientPoint(
-          camera,
-          gl.domElement.getBoundingClientRect(),
-          coordinates,
-          yaw.current,
-          tapAimDirection,
-        );
-        yaw.current = orientation.yaw;
-        pitch.current = orientation.pitch;
-        applyCameraAim(camera, orientation, rotation);
-        touchInput.requestAction('fire', coordinates);
-      }),
-    [applyPendingTouchLook, camera, gl, touchInput],
-  );
+  useEffect(() => {
+    if (!active || lifeState !== 'alive') return;
+    return touchInput.subscribeAction('trigger', () => {
+      applyPendingTouchLook();
+      touchInput.requestAction('fire');
+    });
+  }, [active, applyPendingTouchLook, lifeState, touchInput]);
 
   useEffect(() => {
     const canvas = gl.domElement;
@@ -262,7 +247,6 @@ export function Player({
     walkDirection.crossVectors(cameraDirection, UP).multiplyScalar(input[0]);
     walkDirection.addScaledVector(cameraDirection, -input[1]);
     const hasInput = input[0] !== 0 || input[1] !== 0;
-    if (hasInput) walkDirection.normalize();
 
     const velocity = rigidBody.linvel();
     const safeVerticalVelocity = Number.isFinite(velocity.y) ? velocity.y : 0;

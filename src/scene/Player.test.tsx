@@ -1,43 +1,39 @@
 import { render } from '@testing-library/react';
-import { StrictMode, type PropsWithChildren } from 'react';
+import { StrictMode, useImperativeHandle, type PropsWithChildren, type Ref } from 'react';
 import { Euler, PerspectiveCamera, Vector3 } from 'three';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import {
-  consumeTouchLookOrientation,
-  createTouchInputState,
-  type TouchFireCoordinates,
-} from '../game/input';
+import { consumeTouchLookOrientation, createTouchInputState } from '../game/input';
+import { MOVE_SPEED } from '../game/constants';
 import { Player } from './Player';
-import { aimOrientationFromClientPoint, applyCameraAim } from './shotDirection';
+import { applyCameraAim } from './shotDirection';
 
 let camera: PerspectiveCamera;
 let canvas: HTMLCanvasElement;
+let frame: (state: { clock: { elapsedTime: number } }, delta: number) => void;
+const body = {
+  translation: () => ({ x: 0, y: 1, z: 12 }),
+  linvel: () => ({ x: 0, y: 0, z: 0 }),
+  setLinvel: vi.fn(),
+};
 
 vi.mock('@react-three/fiber', () => ({
-  useFrame: vi.fn(),
+  useFrame: (callback: typeof frame) => {
+    frame = callback;
+  },
   useThree: () => ({ camera, gl: { domElement: canvas } }),
 }));
 
 vi.mock('@react-three/rapier', () => ({
   CapsuleCollider: () => null,
-  RigidBody: ({ children }: PropsWithChildren) => children,
+  RigidBody: ({ children, ref }: PropsWithChildren<{ ref: Ref<typeof body> }>) => {
+    useImperativeHandle(ref, () => body);
+    return children;
+  },
   useAfterPhysicsStep: vi.fn(),
 }));
 
-const bounds = {
-  bottom: 844,
-  height: 844,
-  left: 0,
-  right: 390,
-  top: 0,
-  width: 390,
-  x: 0,
-  y: 0,
-  toJSON: () => ({}),
-};
-
 function createCamera() {
-  const nextCamera = new PerspectiveCamera(76, bounds.width / bounds.height, 0.1, 120);
+  const nextCamera = new PerspectiveCamera(76, 390 / 844, 0.1, 120);
   nextCamera.position.set(2, 3, 5);
   nextCamera.rotation.order = 'YXZ';
   nextCamera.rotation.set(0, 0, 0);
@@ -50,17 +46,37 @@ describe('Player input readiness', () => {
   beforeEach(() => {
     camera = createCamera();
     canvas = document.createElement('canvas');
-    vi.spyOn(canvas, 'getBoundingClientRect').mockReturnValue(bounds);
   });
 
-  it('delivers a queued startup tap once after Player effects establish authority', () => {
+  it('preserves proportional speed in the velocity sent to physics', () => {
     const input = createTouchInputState();
-    const fire = vi.fn<(coordinates?: TouchFireCoordinates) => void>();
-    const coordinates = { clientX: 280, clientY: 240 };
-    input.subscribeAction('fire', fire);
-    input.addLook(24, -12);
-    input.requestAction('aim-fire', coordinates);
+    render(<Player active invertY={false} lifeState="alive" touchInput={input} />);
+    for (const [travel, fraction] of [
+      [0.05, 0],
+      [0.56, 0.5],
+      [1, 1],
+    ]) {
+      input.setMovement(travel, 0);
+      frame({ clock: { elapsedTime: 0 } }, 1 / 60);
+      expect(body.setLinvel).toHaveBeenLastCalledWith(
+        { x: expect.closeTo(fraction * MOVE_SPEED), y: 0, z: expect.closeTo(0) },
+        true,
+      );
+    }
+  });
 
+  it('flushes pending drag once before shooting and keeps repeated releases centered', () => {
+    const input = createTouchInputState();
+    const fire = vi.fn(() => camera.getWorldDirection(new Vector3()));
+    input.subscribeAction('fire', fire);
+    input.requestAction('trigger');
+    const { rerender } = render(
+      <StrictMode>
+        <Player active invertY={false} lifeState="alive" touchInput={input} />
+      </StrictMode>,
+    );
+    expect(fire).not.toHaveBeenCalled();
+    input.addLook(24, -12);
     const expectedCamera = camera.clone();
     const expectedInput = createTouchInputState();
     expectedInput.addLook(24, -12);
@@ -71,28 +87,16 @@ describe('Player input readiness', () => {
       false,
     );
     applyCameraAim(expectedCamera, dragOrientation, new Euler());
-    const tapOrientation = aimOrientationFromClientPoint(
-      expectedCamera,
-      bounds,
-      coordinates,
-      dragOrientation.yaw,
-      new Vector3(),
-    );
-    applyCameraAim(expectedCamera, tapOrientation, new Euler());
-
-    render(
-      <StrictMode>
-        <Player active invertY={false} lifeState="alive" touchInput={input} />
-      </StrictMode>,
-    );
-
-    expect(fire).toHaveBeenCalledOnce();
-    expect(fire).toHaveBeenCalledWith(coordinates);
+    input.requestAction('trigger');
+    input.requestAction('trigger');
     expect(input.consumeLook()).toEqual([0, 0]);
-    expect(
-      camera
-        .getWorldDirection(new Vector3())
-        .distanceTo(expectedCamera.getWorldDirection(new Vector3())),
-    ).toBeLessThan(1e-10);
+    const expected = expectedCamera.getWorldDirection(new Vector3());
+    expect(fire.mock.results.map(({ value }) => value)).toEqual([expected, expected]);
+
+    rerender(<Player active={false} invertY={false} lifeState="alive" touchInput={input} />);
+    input.requestAction('trigger');
+    rerender(<Player active invertY={false} lifeState="dying" touchInput={input} />);
+    input.requestAction('trigger');
+    expect(fire).toHaveBeenCalledTimes(2);
   });
 });

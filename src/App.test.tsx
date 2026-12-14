@@ -343,9 +343,9 @@ describe('App navigation', () => {
     const canvas = screen.getByTestId('game-viewport');
     const gameShell = canvas.closest('main');
     expect(
-      screen.getByText('Tap to begin. Tap the right side to shoot or drag to look.'),
+      screen.getByText('Drag on the right to aim. Release Fire to shoot at the crosshair.'),
     ).toBeInTheDocument();
-    expect(screen.getByText('Right tap')).toBeInTheDocument();
+    expect(screen.getByText('Fire')).toBeInTheDocument();
     expect(gameShell).toHaveClass('has-touch-controls');
     expect(gameShell).not.toHaveClass('touch-gameplay-active');
 

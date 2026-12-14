@@ -25,6 +25,7 @@ export type ReloadPose = {
 export type WeaponState = Readonly<{
   ammunition: number;
   isReloading: boolean;
+  isCoolingDown?: boolean;
 }>;
 
 export const INITIAL_WEAPON_STATE: WeaponState = {

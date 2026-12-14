@@ -294,7 +294,7 @@ export function App() {
         />
       )}
       {touchControls && controlMode === 'touch' && gameplayActive && (
-        <MobileControls input={touchInput} onPause={pauseTouchPlay} />
+        <MobileControls weaponState={weaponState} input={touchInput} onPause={pauseTouchPlay} />
       )}
       {phase === 'arena-entry' && (
         <EntryPrompt

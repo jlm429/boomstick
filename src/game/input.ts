@@ -1,12 +1,8 @@
 import type { MovementInput } from './movement';
 
 export type PressedKeys = Record<string, boolean>;
-export type GameplayAction = 'aim-fire' | 'fire' | 'reload';
-export type TouchFireCoordinates = Readonly<{
-  clientX: number;
-  clientY: number;
-}>;
-export type GameplayActionListener = (coordinates?: TouchFireCoordinates) => void;
+export type GameplayAction = 'trigger' | 'fire' | 'reload';
+type GameplayActionListener = () => void;
 export type LookOrientation = Readonly<{ yaw: number; pitch: number }>;
 
 export type TouchControlCapabilities = Readonly<{
@@ -22,12 +18,15 @@ export type TouchInputState = Readonly<{
   requestJump: () => void;
   hasJumpRequest: () => boolean;
   consumeJump: () => boolean;
-  requestAction: (action: GameplayAction, coordinates?: TouchFireCoordinates) => void;
+  fireConnected: () => boolean;
+  subscribeConnection: (listener: () => void) => () => void;
+  requestAction: (action: GameplayAction) => void;
   subscribeAction: (action: GameplayAction, listener: GameplayActionListener) => () => void;
   clear: () => void;
 }>;
 
 export const GAME_CONTROL_CODES = ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'Space'] as const;
+const STICK_DEAD_ZONE = 0.12;
 const BASE_TOUCH_LOOK_SENSITIVITY = 0.004;
 export const MOBILE_LOOK_SENSITIVITY_MULTIPLIER = 1.8;
 export const TOUCH_LOOK_SENSITIVITY =
@@ -50,25 +49,24 @@ export function createTouchInputState(): TouchInputState {
   let lookY = 0;
   let jumpRequested = false;
   const listeners: Record<GameplayAction, Set<GameplayActionListener>> = {
-    'aim-fire': new Set(),
+    trigger: new Set(),
     fire: new Set(),
     reload: new Set(),
   };
-  const pendingActions: Record<GameplayAction, (TouchFireCoordinates | undefined)[]> = {
-    'aim-fire': [],
-    fire: [],
-    reload: [],
+  const connectionListeners = new Set<() => void>();
+  const notifyConnection = () => {
+    for (const listener of connectionListeners) listener();
   };
 
   return {
     setMovement: (x, z) => {
-      if (!Number.isFinite(x) || !Number.isFinite(z)) {
+      const length = Math.hypot(x, z);
+      if (!Number.isFinite(length) || length <= STICK_DEAD_ZONE) {
         movementX = 0;
         movementZ = 0;
         return;
       }
-      const length = Math.hypot(x, z);
-      const scale = length > 1 ? 1 / length : 1;
+      const scale = (Math.min(length, 1) - STICK_DEAD_ZONE) / (1 - STICK_DEAD_ZONE) / length;
       movementX = x * scale;
       movementZ = z * scale;
     },
@@ -93,18 +91,21 @@ export function createTouchInputState(): TouchInputState {
       jumpRequested = false;
       return requested;
     },
-    requestAction: (action, coordinates) => {
-      if (listeners[action].size === 0) {
-        pendingActions[action].push(coordinates);
-        return;
-      }
-      for (const listener of listeners[action]) listener(coordinates);
+    fireConnected: () => listeners.trigger.size > 0 && listeners.fire.size > 0,
+    subscribeConnection: (listener) => {
+      connectionListeners.add(listener);
+      return () => connectionListeners.delete(listener);
+    },
+    requestAction: (action) => {
+      for (const listener of listeners[action]) listener();
     },
     subscribeAction: (action, listener) => {
       listeners[action].add(listener);
-      const pending = pendingActions[action].splice(0);
-      for (const coordinates of pending) listener(coordinates);
-      return () => listeners[action].delete(listener);
+      notifyConnection();
+      return () => {
+        listeners[action].delete(listener);
+        notifyConnection();
+      };
     },
     clear: () => {
       movementX = 0;
@@ -112,9 +113,6 @@ export function createTouchInputState(): TouchInputState {
       lookX = 0;
       lookY = 0;
       jumpRequested = false;
-      pendingActions['aim-fire'].length = 0;
-      pendingActions.fire.length = 0;
-      pendingActions.reload.length = 0;
     },
   };
 }

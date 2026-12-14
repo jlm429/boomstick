@@ -2,13 +2,10 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { Profiler } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createTouchInputState } from '../game/input';
-import {
-  MOBILE_TAP_MAX_DURATION_MS,
-  MOBILE_TAP_MOVE_THRESHOLD_PX,
-  MobileControls,
-} from './MobileControls';
+import { INITIAL_WEAPON_STATE } from '../game/shooting';
+import { MobileControls } from './MobileControls';
 
-function mockMovementBounds(element: HTMLElement) {
+function mockBounds(element: HTMLElement) {
   vi.spyOn(element, 'getBoundingClientRect').mockReturnValue({
     bottom: 100,
     height: 100,
@@ -23,210 +20,168 @@ function mockMovementBounds(element: HTMLElement) {
 }
 
 describe('MobileControls', () => {
-  afterEach(() => vi.restoreAllMocks());
-
-  it('maps owned pointers to movement and look state', () => {
-    const input = createTouchInputState();
-    render(<MobileControls input={input} onPause={vi.fn()} />);
-    const movement = screen.getByTestId('mobile-movement');
-    mockMovementBounds(movement);
-
-    fireEvent.pointerDown(movement, { button: 0, clientX: 50, clientY: 16, pointerId: 1 });
-    expect(input.movement()[0]).toBeCloseTo(0);
-    expect(input.movement()[1]).toBeCloseTo(-1);
-    fireEvent.pointerUp(movement, { button: 0, clientX: 50, clientY: 16, pointerId: 1 });
-    expect(input.movement()).toEqual([0, 0]);
-
-    const look = screen.getByTestId('mobile-look-zone');
-    fireEvent.pointerDown(look, { button: 0, clientX: 100, clientY: 80, pointerId: 2 });
-    fireEvent.pointerMove(look, { clientX: 124, clientY: 68, pointerId: 2 });
-    expect(input.consumeLook()).toEqual([24, -12]);
-    fireEvent.pointerUp(look, { button: 0, clientX: 124, clientY: 68, pointerId: 2 });
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.restoreAllMocks();
   });
 
-  it('fires exactly once after a short tap and never repeats while held', () => {
-    let now = 100;
-    vi.spyOn(performance, 'now').mockImplementation(() => now);
+  function setup() {
     const input = createTouchInputState();
-    const fire = vi.fn();
-    input.subscribeAction('aim-fire', fire);
-    render(<MobileControls input={input} onPause={vi.fn()} />);
+    const trigger = vi.fn();
+    input.subscribeAction('trigger', trigger);
+    input.subscribeAction('fire', vi.fn());
+    const props = { input, weaponState: INITIAL_WEAPON_STATE, onPause: vi.fn() };
+    const view = render(<MobileControls {...props} />);
+    const stick = screen.getByTestId('mobile-movement');
     const look = screen.getByTestId('mobile-look-zone');
+    const fire = screen.getByRole('button', { name: 'Fire' });
+    mockBounds(stick);
+    mockBounds(fire);
+    return { ...view, props, input, trigger, stick, look, fire };
+  }
 
-    fireEvent.pointerDown(look, { button: 0, clientX: 200, clientY: 120, pointerId: 1 });
-    now += MOBILE_TAP_MAX_DURATION_MS - 1;
-    expect(fire).not.toHaveBeenCalled();
+  const contact = { button: 0, clientX: 50, clientY: 50, pointerId: 1 };
 
-    fireEvent.pointerUp(look, { button: 0, clientX: 203, clientY: 123, pointerId: 1 });
-    fireEvent.pointerUp(look, { button: 0, clientX: 203, clientY: 123, pointerId: 1 });
+  it('uses only relative motion beyond initial slack, including the final release', () => {
+    const { input, trigger, look } = setup();
+    fireEvent.pointerDown(look, contact);
+    fireEvent.pointerUp(look, contact);
+    fireEvent.pointerDown(look, contact);
+    fireEvent.pointerMove(look, { ...contact, clientX: 52 });
+    expect(input.consumeLook()).toEqual([0, 0]);
+    fireEvent.pointerMove(look, { ...contact, clientX: 53 });
+    expect(input.consumeLook()).toEqual([1, 0]);
+    fireEvent.pointerDown(look, { ...contact, pointerId: 2 });
+    fireEvent.pointerUp(look, { ...contact, pointerId: 2, clientY: 80 });
+    fireEvent.pointerUp(look, { ...contact, clientX: 250 });
+    expect(input.consumeLook()).toEqual([197, 0]);
+    expect(trigger).not.toHaveBeenCalled();
+  });
 
-    expect(fire).toHaveBeenCalledOnce();
-    expect(fire).toHaveBeenCalledWith({ clientX: 203, clientY: 123 });
+  it('only fires on an owned release inside the circle, allowing drift and long holds', () => {
+    vi.useFakeTimers();
+    const { fire, trigger, input } = setup();
+    fireEvent.pointerDown(fire, contact);
+    expect(fire).toHaveAttribute('data-pressed', 'true');
+    fireEvent.pointerDown(fire, { ...contact, pointerId: 2 });
+    fireEvent.pointerUp(fire, { ...contact, pointerId: 2 });
+    fireEvent.pointerMove(fire, { ...contact, clientX: 85 });
+    vi.advanceTimersByTime(500);
+    expect(trigger).not.toHaveBeenCalled();
+    fireEvent.pointerUp(fire, { ...contact, clientX: 85 });
+    expect(trigger).toHaveBeenCalledOnce();
+    fireEvent.pointerUp(fire, contact);
+    fireEvent.click(fire, { detail: 1 });
+    expect(fire).toHaveAttribute('data-pressed', 'false');
+    expect(trigger).toHaveBeenCalledOnce();
     expect(input.consumeLook()).toEqual([0, 0]);
   });
 
-  it('classifies from the furthest movement even when the pointer returns near its start', () => {
-    vi.spyOn(performance, 'now').mockReturnValue(100);
-    const input = createTouchInputState();
-    const fire = vi.fn();
-    input.subscribeAction('aim-fire', fire);
-    render(<MobileControls input={input} onPause={vi.fn()} />);
-    const look = screen.getByTestId('mobile-look-zone');
-
-    fireEvent.pointerDown(look, { button: 0, clientX: 100, clientY: 100, pointerId: 1 });
-    fireEvent.pointerMove(look, {
-      clientX: 100 + MOBILE_TAP_MOVE_THRESHOLD_PX - 1,
-      clientY: 100,
-      pointerId: 1,
-    });
-    expect(input.consumeLook()).toEqual([0, 0]);
-
-    fireEvent.pointerMove(look, {
-      clientX: 100 + MOBILE_TAP_MOVE_THRESHOLD_PX,
-      clientY: 100,
-      pointerId: 1,
-    });
-    expect(input.consumeLook()).toEqual([MOBILE_TAP_MOVE_THRESHOLD_PX, 0]);
-
-    fireEvent.pointerMove(look, { clientX: 101, clientY: 100, pointerId: 1 });
-    expect(input.consumeLook()).toEqual([1 - MOBILE_TAP_MOVE_THRESHOLD_PX, 0]);
-    fireEvent.pointerUp(look, { button: 0, clientX: 101, clientY: 100, pointerId: 1 });
-
-    expect(fire).not.toHaveBeenCalled();
+  it.each(['Enter', 'NumpadEnter'])('cancels only repeated %s activation on Fire', (code) => {
+    const { fire, trigger } = setup();
+    const enter = { key: 'Enter', code };
+    expect(fireEvent.keyDown(fire, enter)).toBe(true);
+    expect(trigger).not.toHaveBeenCalled();
+    fireEvent.click(fire, { detail: 0 });
+    expect(trigger).toHaveBeenCalledOnce();
+    expect(fireEvent.keyDown(fire, { ...enter, repeat: true })).toBe(false);
+    expect(trigger).toHaveBeenCalledOnce();
   });
 
-  it('does not fire after a long hold, pointer cancellation, or lost capture', () => {
-    let now = 0;
-    vi.spyOn(performance, 'now').mockImplementation(() => now);
-    const input = createTouchInputState();
-    const fire = vi.fn();
-    input.subscribeAction('aim-fire', fire);
-    render(<MobileControls input={input} onPause={vi.fn()} />);
-    const look = screen.getByTestId('mobile-look-zone');
+  it('preserves assistive activation and normal Space behavior on Fire', () => {
+    const { fire, trigger } = setup();
+    fireEvent.click(fire, { detail: 0 });
+    expect(trigger).toHaveBeenCalledOnce();
 
-    fireEvent.pointerDown(look, { button: 0, clientX: 180, clientY: 100, pointerId: 1 });
-    now = MOBILE_TAP_MAX_DURATION_MS;
-    fireEvent.pointerUp(look, { button: 0, clientX: 180, clientY: 100, pointerId: 1 });
-
-    fireEvent.pointerDown(look, { button: 0, clientX: 180, clientY: 100, pointerId: 2 });
-    fireEvent.pointerCancel(look, { clientX: 180, clientY: 100, pointerId: 2 });
-
-    fireEvent.pointerDown(look, { button: 0, clientX: 180, clientY: 100, pointerId: 3 });
-    fireEvent.lostPointerCapture(look, { clientX: 180, clientY: 100, pointerId: 3 });
-
-    fireEvent.pointerDown(look, { button: 0, clientX: 180, clientY: 100, pointerId: 4 });
-    fireEvent.pointerUp(look, { button: 0, clientX: 180, clientY: 100, pointerId: 4 });
-
-    expect(fire).toHaveBeenCalledOnce();
+    const space = { key: ' ', code: 'Space' };
+    expect(fireEvent.keyDown(fire, space)).toBe(true);
+    expect(fireEvent.keyDown(fire, { ...space, repeat: true })).toBe(true);
+    expect(fireEvent.keyUp(fire, space)).toBe(true);
+    expect(trigger).toHaveBeenCalledOnce();
+    fireEvent.click(fire, { detail: 0 });
+    expect(trigger).toHaveBeenCalledTimes(2);
   });
 
-  it('invalidates a tap when another look pointer is added or removed', () => {
-    vi.spyOn(performance, 'now').mockReturnValue(100);
-    const input = createTouchInputState();
-    const fire = vi.fn();
-    input.subscribeAction('aim-fire', fire);
-    render(<MobileControls input={input} onPause={vi.fn()} />);
-    const look = screen.getByTestId('mobile-look-zone');
-
-    fireEvent.pointerDown(look, { button: 0, clientX: 200, clientY: 120, pointerId: 1 });
-    fireEvent.pointerDown(look, { button: 0, clientX: 240, clientY: 120, pointerId: 2 });
-    fireEvent.pointerUp(look, { button: 0, clientX: 240, clientY: 120, pointerId: 2 });
-    fireEvent.pointerUp(look, { button: 0, clientX: 200, clientY: 120, pointerId: 1 });
-
-    expect(fire).not.toHaveBeenCalled();
+  it('rejects slides in, releases outside, cancellation, lost capture, blur and pause', () => {
+    const { fire, trigger, look } = setup();
+    fireEvent.pointerDown(look, contact);
+    fireEvent.pointerUp(fire, contact);
+    fireEvent.pointerDown(fire, contact);
+    fireEvent.pointerUp(fire, { ...contact, clientX: 98, clientY: 98 });
+    for (const cancel of [
+      fireEvent.pointerCancel,
+      fireEvent.lostPointerCapture,
+      () => fireEvent(window, new Event('blur')),
+      () =>
+        fireEvent.pointerDown(screen.getByRole('button', { name: 'Pause' }), {
+          ...contact,
+          pointerId: 2,
+        }),
+    ]) {
+      fireEvent.pointerDown(fire, contact);
+      cancel(fire, contact);
+      fireEvent.pointerUp(fire, contact);
+      expect(fire).toHaveAttribute('data-pressed', 'false');
+    }
+    expect(trigger).not.toHaveBeenCalled();
   });
 
-  it('keeps UI-owned touches independent from a simultaneous look tap in both orders', () => {
-    vi.spyOn(performance, 'now').mockReturnValue(100);
-    const input = createTouchInputState();
-    const aimFire = vi.fn();
-    const reload = vi.fn();
-    input.subscribeAction('aim-fire', aimFire);
-    input.subscribeAction('reload', reload);
-    render(<MobileControls input={input} onPause={vi.fn()} />);
-    const look = screen.getByTestId('mobile-look-zone');
-    const reloadButton = screen.getByRole('button', { name: 'Reload' });
+  it.each([true, false])(
+    'keeps concurrent stick, drag and Fire independent (stick first %s)',
+    (stickFirst) => {
+      const { fire, trigger, look, stick, input } = setup();
+      const startStick = () =>
+        fireEvent.pointerDown(stick, { ...contact, pointerId: 2, clientY: 16 });
+      if (stickFirst) startStick();
+      fireEvent.pointerDown(fire, contact);
+      if (!stickFirst) startStick();
+      fireEvent.pointerDown(look, { ...contact, pointerId: 3 });
+      fireEvent.pointerMove(look, { ...contact, pointerId: 3, clientX: 74 });
+      fireEvent.pointerUp(fire, contact);
+      expect(trigger).toHaveBeenCalledOnce();
+      expect(input.consumeLook()).toEqual([22, 0]);
+      expect(input.movement()[1]).toBeCloseTo(-1);
+      fireEvent.lostPointerCapture(stick, { pointerId: 2 });
+      expect(input.movement()).toEqual([0, 0]);
+    },
+  );
 
-    fireEvent.pointerDown(look, { button: 0, clientX: 200, clientY: 120, pointerId: 3 });
-    fireEvent.pointerDown(reloadButton, { button: 0, pointerId: 4 });
-    fireEvent.pointerUp(reloadButton, { button: 0, pointerId: 4 });
-    fireEvent.pointerUp(look, { button: 0, clientX: 200, clientY: 120, pointerId: 3 });
+  it.each([true, false])(
+    'keeps Reload independent of a moving look pointer (reload first %s)',
+    (reloadFirst) => {
+      const { input, trigger, look, stick } = setup();
+      const reload = vi.fn();
+      input.subscribeAction('reload', reload);
+      const button = screen.getByRole('button', { name: 'Reload' });
+      const startReload = () => fireEvent.pointerDown(button, { ...contact, pointerId: 2 });
+      fireEvent.pointerDown(stick, { ...contact, pointerId: 3, clientX: 84 });
+      if (reloadFirst) startReload();
+      fireEvent.pointerDown(look, contact);
+      if (!reloadFirst) startReload();
+      fireEvent.pointerMove(look, { ...contact, clientY: 65 });
+      fireEvent.pointerUp(button, { ...contact, pointerId: 2 });
+      fireEvent.pointerUp(look, { ...contact, clientY: 75 });
+      expect(input.consumeLook()).toEqual([0, 23]);
+      expect(input.movement()[0]).toBeCloseTo(1);
+      expect(reload).toHaveBeenCalledOnce();
+      expect(trigger).not.toHaveBeenCalled();
+    },
+  );
 
-    fireEvent.pointerDown(reloadButton, { button: 0, pointerId: 5 });
-    fireEvent.pointerDown(look, { button: 0, clientX: 210, clientY: 130, pointerId: 6 });
-    fireEvent.pointerUp(look, { button: 0, clientX: 210, clientY: 130, pointerId: 6 });
-    fireEvent.pointerUp(reloadButton, { button: 0, pointerId: 5 });
-
-    expect(reload).toHaveBeenCalledTimes(2);
-    expect(aimFire).toHaveBeenCalledTimes(2);
-    expect(aimFire).toHaveBeenNthCalledWith(1, { clientX: 200, clientY: 120 });
-    expect(aimFire).toHaveBeenNthCalledWith(2, { clientX: 210, clientY: 130 });
-  });
-
-  it('preserves movement with look, tap shooting, and reload', () => {
-    let now = 100;
-    vi.spyOn(performance, 'now').mockImplementation(() => now);
-    const input = createTouchInputState();
-    const fire = vi.fn();
-    const reload = vi.fn();
-    input.subscribeAction('aim-fire', fire);
-    input.subscribeAction('reload', reload);
-    render(<MobileControls input={input} onPause={vi.fn()} />);
-    const movement = screen.getByTestId('mobile-movement');
-    const look = screen.getByTestId('mobile-look-zone');
-    mockMovementBounds(movement);
-
-    fireEvent.pointerDown(movement, {
-      button: 0,
-      clientX: 84,
-      clientY: 50,
-      pointerId: 1,
-    });
-    fireEvent.pointerDown(look, { button: 0, clientX: 200, clientY: 100, pointerId: 2 });
-    fireEvent.pointerMove(look, { clientX: 220, clientY: 100, pointerId: 2 });
-    fireEvent.pointerUp(look, { button: 0, clientX: 220, clientY: 100, pointerId: 2 });
-
-    expect(input.movement()[0]).toBeCloseTo(1);
-    expect(input.consumeLook()).toEqual([20, 0]);
-    expect(fire).not.toHaveBeenCalled();
-
-    now += 100;
-    fireEvent.pointerDown(look, { button: 0, clientX: 200, clientY: 100, pointerId: 3 });
-    now += 100;
-    fireEvent.pointerUp(look, { button: 0, clientX: 200, clientY: 100, pointerId: 3 });
-    fireEvent.pointerDown(screen.getByRole('button', { name: 'Reload' }), {
-      button: 0,
-      pointerId: 4,
-    });
-
-    expect(input.movement()[0]).toBeCloseTo(1);
-    expect(fire).toHaveBeenCalledOnce();
-    expect(fire).toHaveBeenCalledWith({ clientX: 200, clientY: 100 });
-    expect(reload).toHaveBeenCalledOnce();
-  });
-
-  it('preserves tap shooting when movement starts after look', () => {
-    vi.spyOn(performance, 'now').mockReturnValue(100);
-    const input = createTouchInputState();
-    const fire = vi.fn();
-    input.subscribeAction('aim-fire', fire);
-    render(<MobileControls input={input} onPause={vi.fn()} />);
-    const movement = screen.getByTestId('mobile-movement');
-    const look = screen.getByTestId('mobile-look-zone');
-    mockMovementBounds(movement);
-
-    fireEvent.pointerDown(look, { button: 0, clientX: 200, clientY: 100, pointerId: 1 });
-    fireEvent.pointerDown(movement, {
-      button: 0,
-      clientX: 84,
-      clientY: 50,
-      pointerId: 2,
-    });
-    fireEvent.pointerUp(look, { button: 0, clientX: 200, clientY: 100, pointerId: 1 });
-
-    expect(input.movement()[0]).toBeCloseTo(1);
-    expect(fire).toHaveBeenCalledOnce();
-    expect(fire).toHaveBeenCalledWith({ clientX: 200, clientY: 100 });
+  it('shows readiness, cooldown, reload and empty without changing the target', () => {
+    const { fire, props, rerender } = setup();
+    expect(fire).toHaveAccessibleDescription('Ready');
+    rerender(
+      <MobileControls
+        {...props}
+        weaponState={{ ammunition: 9, isReloading: false, isCoolingDown: true }}
+      />,
+    );
+    expect(fire).toHaveAccessibleDescription('Wait');
+    rerender(<MobileControls {...props} weaponState={{ ammunition: 0, isReloading: false }} />);
+    expect(fire).toHaveAccessibleDescription('Empty');
+    rerender(<MobileControls {...props} weaponState={{ ammunition: 0, isReloading: true }} />);
+    expect(fire).toHaveAccessibleDescription('Reloading');
   });
 
   it('moves the joystick knob without a React update', () => {
@@ -234,12 +189,12 @@ describe('MobileControls', () => {
     const onRender = vi.fn();
     const { container } = render(
       <Profiler id="mobile-controls" onRender={onRender}>
-        <MobileControls input={input} onPause={vi.fn()} />
+        <MobileControls weaponState={INITIAL_WEAPON_STATE} input={input} onPause={vi.fn()} />
       </Profiler>,
     );
     const movement = screen.getByTestId('mobile-movement');
     const knob = container.querySelector<HTMLElement>('.mobile-movement-knob')!;
-    mockMovementBounds(movement);
+    mockBounds(movement);
     expect(onRender).toHaveBeenCalledOnce();
 
     fireEvent.pointerDown(movement, {
@@ -267,11 +222,13 @@ describe('MobileControls', () => {
     const onPause = vi.fn();
     const fire = vi.fn();
     const reload = vi.fn();
-    input.subscribeAction('aim-fire', fire);
+    input.subscribeAction('trigger', fire);
     input.subscribeAction('reload', reload);
-    render(<MobileControls input={input} onPause={onPause} />);
+    render(
+      <MobileControls weaponState={INITIAL_WEAPON_STATE} input={input} onPause={onPause} />,
+    );
     const movement = screen.getByTestId('mobile-movement');
-    mockMovementBounds(movement);
+    mockBounds(movement);
 
     fireEvent.pointerDown(movement, {
       button: 0,
@@ -292,7 +249,7 @@ describe('MobileControls', () => {
       pointerId: 4,
     });
 
-    expect(screen.queryByRole('button', { name: 'Fire' })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Fire' })).toHaveAccessibleDescription('Loading');
     expect(fire).not.toHaveBeenCalled();
     expect(reload).toHaveBeenCalledOnce();
     expect(input.hasJumpRequest()).toBe(false);
@@ -302,9 +259,11 @@ describe('MobileControls', () => {
 
   it('clears held and queued input on unmount', () => {
     const input = createTouchInputState();
-    const { unmount } = render(<MobileControls input={input} onPause={vi.fn()} />);
+    const { unmount } = render(
+      <MobileControls weaponState={INITIAL_WEAPON_STATE} input={input} onPause={vi.fn()} />,
+    );
     const movement = screen.getByTestId('mobile-movement');
-    mockMovementBounds(movement);
+    mockBounds(movement);
     fireEvent.pointerDown(movement, { button: 0, clientX: 84, clientY: 50, pointerId: 1 });
     fireEvent.pointerDown(screen.getByRole('button', { name: 'Jump' }), {
       button: 0,

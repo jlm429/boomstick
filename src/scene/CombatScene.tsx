@@ -16,6 +16,7 @@ import {
 import {
   INITIAL_WEAPON_STATE,
   RELOAD_SECONDS,
+  canFireShot,
   canFireWeapon,
   completeReload,
   consumeRound,
@@ -55,7 +56,7 @@ import {
   deathVisualAt,
   type PlayerLifeState,
 } from '../game/playerHealth';
-import type { TouchFireCoordinates, TouchInputState } from '../game/input';
+import type { TouchInputState } from '../game/input';
 import { BreakableLights } from './Arena';
 import { DEVELOPMENT_DIAGNOSTICS, reportRuntimeDiagnostics } from './runtimeDiagnostics';
 import { alignWeaponWithCamera } from './shotDirection';
@@ -464,7 +465,7 @@ function FireInput({
   touchInput,
 }: {
   active: boolean;
-  fire: (coordinates?: TouchFireCoordinates) => boolean;
+  fire: (source: 'desktop' | 'touch') => boolean;
   touchInput: TouchInputState;
 }) {
   const { gl } = useThree();
@@ -479,19 +480,15 @@ function FireInput({
     const onPointerDown = (event: PointerEvent) => {
       if (event.button !== 0 || !activeRef.current || document.pointerLockElement !== canvas)
         return;
-      fire();
+      fire('desktop');
     };
     window.addEventListener('pointerdown', onPointerDown);
     return () => window.removeEventListener('pointerdown', onPointerDown);
   }, [fire, gl]);
 
-  useEffect(
-    () =>
-      touchInput.subscribeAction('fire', (coordinates) => {
-        if (activeRef.current) fire(coordinates);
-      }),
-    [fire, touchInput],
-  );
+  useEffect(() => {
+    if (active) return touchInput.subscribeAction('fire', () => fire('touch'));
+  }, [active, fire, touchInput]);
 
   return null;
 }
@@ -592,7 +589,7 @@ export function CombatScene({
   useEffect(() => {
     onWeaponStateChange(weaponStateRef.current);
     if (DEVELOPMENT_DIAGNOSTICS.enabled) {
-      reportRuntimeDiagnostics({ shotCoordinates: null, shotDirection: null });
+      reportRuntimeDiagnostics({ shotDirection: null });
     }
   }, [onWeaponStateChange]);
 
@@ -640,6 +637,12 @@ export function CombatScene({
 
   useFrame((_, delta) => {
     if (
+      weaponStateRef.current.isCoolingDown &&
+      canFireShot(lastShotAt.current, performance.now() / 1000)
+    ) {
+      updateWeaponState({ ...weaponStateRef.current, isCoolingDown: false });
+    }
+    if (
       weaponStateRef.current.isReloading &&
       performance.now() / 1000 - reloadStartedAtRef.current >= RELOAD_SECONDS
     ) {
@@ -653,7 +656,7 @@ export function CombatScene({
   });
 
   const fire = useCallback(
-    (coordinates?: TouchFireCoordinates) => {
+    (source: 'desktop' | 'touch') => {
       const now = performance.now() / 1000;
       if (!canFireWeapon(weaponStateRef.current, lastShotAt.current, now)) {
         if (weaponStateRef.current.ammunition === 0 && !weaponStateRef.current.isReloading) {
@@ -665,11 +668,13 @@ export function CombatScene({
       lastShotAt.current = now;
       shotIdRef.current += 1;
       weaponAudio.playShotgunBlast();
-      updateWeaponState(consumeRound(weaponStateRef.current));
+      updateWeaponState({
+        ...consumeRound(weaponStateRef.current),
+        isCoolingDown: source === 'touch',
+      });
       camera.getWorldDirection(cameraDirection);
       if (DEVELOPMENT_DIAGNOSTICS.enabled) {
         reportRuntimeDiagnostics({
-          shotCoordinates: coordinates ? [coordinates.clientX, coordinates.clientY] : null,
           shotDirection: [cameraDirection.x, cameraDirection.y, cameraDirection.z],
         });
       }

@@ -19,7 +19,6 @@ export type RuntimeDiagnostics = {
   triangles?: number;
   geometries?: number;
   textures?: number;
-  shotCoordinates?: readonly [number, number] | null;
   shotDirection?: readonly [number, number, number] | null;
   webglContext?: 'ok' | 'lost';
   physics?: 'waiting' | 'ready';

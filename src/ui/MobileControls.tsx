@@ -1,20 +1,40 @@
-import { useCallback, useEffect, useRef, type PointerEvent as ReactPointerEvent } from 'react';
-import { type GameplayAction, type TouchInputState } from '../game/input';
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type PointerEvent as ReactPointerEvent,
+} from 'react';
+import type { GameplayAction, TouchInputState } from '../game/input';
+import type { WeaponState } from '../game/shooting';
 
-export const MOBILE_TAP_MOVE_THRESHOLD_PX = 10;
-export const MOBILE_TAP_MAX_DURATION_MS = 250;
+const LOOK_DEAD_ZONE_PX = 2;
 
 type LookGesture = {
   pointerId: number;
-  startedAtMs: number;
   startX: number;
   startY: number;
-  lastX: number;
-  lastY: number;
-  maximumDisplacementPx: number;
-  cameraMovement: boolean;
-  tapEligible: boolean;
+  appliedX: number;
+  appliedY: number;
 };
+
+function fireStatus(connected: boolean, weapon: WeaponState) {
+  if (!connected) return 'Loading';
+  if (weapon.isReloading) return 'Reloading';
+  if (weapon.ammunition === 0) return 'Empty';
+  return weapon.isCoolingDown ? 'Wait' : 'Ready';
+}
+
+function insideFire(event: ReactPointerEvent<HTMLButtonElement>) {
+  const { left, top, width, height } = event.currentTarget.getBoundingClientRect();
+  return (
+    width > 0 &&
+    height > 0 &&
+    Math.hypot(event.clientX - left - width / 2, event.clientY - top - height / 2) <=
+      Math.min(width, height) / 2
+  );
+}
 
 function ActionButton({
   action,
@@ -52,14 +72,19 @@ function ActionButton({
 
 export function MobileControls({
   input,
+  weaponState,
   onPause,
 }: {
   input: TouchInputState;
+  weaponState: WeaponState;
   onPause: () => void;
 }) {
   const movementPointer = useRef<number | null>(null);
   const movementKnob = useRef<HTMLSpanElement | null>(null);
-  const lookPointers = useRef(new Set<number>());
+  const firePointer = useRef<number | null>(null);
+  const [pressed, setPressed] = useState(false);
+  const connected = useSyncExternalStore(input.subscribeConnection, input.fireConnected);
+  const status = fireStatus(connected, weaponState);
   const lookGesture = useRef<LookGesture | null>(null);
 
   const positionMovementKnob = (x: number, y: number) => {
@@ -69,7 +94,8 @@ export function MobileControls({
 
   const clearPointers = useCallback(() => {
     movementPointer.current = null;
-    lookPointers.current.clear();
+    firePointer.current = null;
+    setPressed(false);
     lookGesture.current = null;
     movementKnob.current?.style.setProperty('--stick-x', '0px');
     movementKnob.current?.style.setProperty('--stick-y', '0px');
@@ -131,88 +157,53 @@ export function MobileControls({
     if (event.button !== 0) return;
     event.preventDefault();
     event.stopPropagation();
-    lookPointers.current.add(event.pointerId);
+    if (lookGesture.current) return;
     event.currentTarget.setPointerCapture?.(event.pointerId);
-
-    if (lookPointers.current.size > 1) {
-      if (lookGesture.current) lookGesture.current.tapEligible = false;
-      return;
-    }
-
     lookGesture.current = {
       pointerId: event.pointerId,
-      startedAtMs: performance.now(),
       startX: event.clientX,
       startY: event.clientY,
-      lastX: event.clientX,
-      lastY: event.clientY,
-      maximumDisplacementPx: 0,
-      cameraMovement: false,
-      tapEligible: true,
+      appliedX: 0,
+      appliedY: 0,
     };
   };
 
   const updateLook = (event: ReactPointerEvent<HTMLDivElement>) => {
     const gesture = lookGesture.current;
     if (!gesture || gesture.pointerId !== event.pointerId) return;
-
-    const displacementX = event.clientX - gesture.startX;
-    const displacementY = event.clientY - gesture.startY;
-    gesture.maximumDisplacementPx = Math.max(
-      gesture.maximumDisplacementPx,
-      Math.hypot(displacementX, displacementY),
-    );
-
-    let movementX = 0;
-    let movementY = 0;
-    if (
-      !gesture.cameraMovement &&
-      gesture.maximumDisplacementPx >= MOBILE_TAP_MOVE_THRESHOLD_PX
-    ) {
-      gesture.cameraMovement = true;
-      movementX = displacementX;
-      movementY = displacementY;
-    } else if (gesture.cameraMovement) {
-      movementX = event.clientX - gesture.lastX;
-      movementY = event.clientY - gesture.lastY;
-    }
-    gesture.lastX = event.clientX;
-    gesture.lastY = event.clientY;
-    if (movementX !== 0 || movementY !== 0) input.addLook(movementX, movementY);
+    event.preventDefault();
+    const dx = event.clientX - gesture.startX;
+    const dy = event.clientY - gesture.startY;
+    const length = Math.hypot(dx, dy);
+    // Subtract the initial slack so crossing the threshold never adds a jump.
+    const scale = length > LOOK_DEAD_ZONE_PX ? 1 - LOOK_DEAD_ZONE_PX / length : 0;
+    const x = dx * scale;
+    const y = dy * scale;
+    input.addLook(x - gesture.appliedX, y - gesture.appliedY);
+    gesture.appliedX = x;
+    gesture.appliedY = y;
   };
 
-  const moveLook = (event: ReactPointerEvent<HTMLDivElement>) => {
+  const endLook = (event: ReactPointerEvent<HTMLDivElement>) => {
     if (lookGesture.current?.pointerId !== event.pointerId) return;
-    event.preventDefault();
-    event.stopPropagation();
-    updateLook(event);
+    if (event.type === 'pointerup') updateLook(event);
+    lookGesture.current = null;
   };
 
-  const finishLook = (event: ReactPointerEvent<HTMLDivElement>, allowTap: boolean) => {
-    if (!lookPointers.current.has(event.pointerId)) return;
+  const startFire = (event: ReactPointerEvent<HTMLButtonElement>) => {
     event.preventDefault();
     event.stopPropagation();
-    lookPointers.current.delete(event.pointerId);
+    if (event.button !== 0 || firePointer.current !== null || !insideFire(event)) return;
+    event.currentTarget.setPointerCapture?.(event.pointerId);
+    firePointer.current = event.pointerId;
+    setPressed(true);
+  };
 
-    const gesture = lookGesture.current;
-    if (!gesture || gesture.pointerId !== event.pointerId) return;
-    if (allowTap) updateLook(event);
-    lookGesture.current = null;
-
-    const durationMs = performance.now() - gesture.startedAtMs;
-    if (
-      allowTap &&
-      gesture.tapEligible &&
-      !gesture.cameraMovement &&
-      gesture.maximumDisplacementPx < MOBILE_TAP_MOVE_THRESHOLD_PX &&
-      durationMs >= 0 &&
-      durationMs < MOBILE_TAP_MAX_DURATION_MS
-    ) {
-      input.requestAction('aim-fire', {
-        clientX: gesture.lastX,
-        clientY: gesture.lastY,
-      });
-    }
+  const endFire = (event: ReactPointerEvent<HTMLButtonElement>) => {
+    if (firePointer.current !== event.pointerId) return;
+    firePointer.current = null;
+    setPressed(false);
+    if (event.type === 'pointerup' && insideFire(event)) input.requestAction('trigger');
   };
 
   return (
@@ -225,15 +216,13 @@ export function MobileControls({
       <div
         className="mobile-look-zone"
         role="group"
-        aria-label="Tap to shoot or drag to look"
+        aria-label="Drag to aim"
         data-testid="mobile-look-zone"
-        onLostPointerCapture={(event) => {
-          finishLook(event, false);
-        }}
-        onPointerCancel={(event) => finishLook(event, false)}
+        onLostPointerCapture={endLook}
+        onPointerCancel={endLook}
         onPointerDown={startLook}
-        onPointerMove={moveLook}
-        onPointerUp={(event) => finishLook(event, true)}
+        onPointerMove={updateLook}
+        onPointerUp={endLook}
       />
       <div
         className="mobile-movement"
@@ -252,6 +241,36 @@ export function MobileControls({
         <span ref={movementKnob} className="mobile-movement-knob" aria-hidden />
       </div>
       <div className="mobile-actions" role="group" aria-label="Weapon and movement actions">
+        <button
+          type="button"
+          className="mobile-action mobile-fire"
+          aria-label="Fire"
+          aria-description={status}
+          data-status={status}
+          data-pressed={pressed}
+          onPointerDown={startFire}
+          onPointerMove={(event) => {
+            if (firePointer.current === event.pointerId) setPressed(insideFire(event));
+          }}
+          onPointerUp={endFire}
+          onPointerCancel={endFire}
+          onLostPointerCapture={endFire}
+          onKeyDown={(event) => {
+            if (event.key === 'Enter' && event.repeat) event.preventDefault();
+          }}
+          onClick={(event) => {
+            // Keyboard and assistive activation have no associated pointer press.
+            if (
+              event.detail === 0 &&
+              !('pointerType' in event.nativeEvent && event.nativeEvent.pointerType) &&
+              firePointer.current === null
+            )
+              input.requestAction('trigger');
+          }}
+        >
+          Fire
+          <span>{status}</span>
+        </button>
         <ActionButton
           action="reload"
           className="mobile-reload"

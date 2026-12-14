@@ -16,14 +16,21 @@ it('shows the shooting objective and updates the cleared count during practice',
   expect(screen.getByText('Shoot all targets to begin zombie practice')).toBeVisible();
   expect(screen.getByText('0 / 4 cleared')).toBeVisible();
   rerender(<GameHud {...props} targetsCleared={1} touchControls />);
-  expect(screen.getByText('1 / 4 cleared')).toBeVisible();
-  rerender(<GameHud {...props} targetsCleared={null} encounterCountdown={3} />);
-  expect(screen.queryByText('1 / 4 cleared')).toBeNull();
-  expect(screen.getByRole('status', { name: 'Zombie encounter begins in 3' })).toBeVisible();
+  expect(screen.getByRole('status')).toHaveAccessibleName(
+    'Shoot all targets to begin zombie practice',
+  );
+  expect(screen.getByText('Clear targets')).toBeVisible();
+  expect(screen.getByText('1 / 4')).toBeVisible();
+  rerender(<GameHud {...props} targetsCleared={null} encounterCountdown={3} touchControls />);
+  expect(screen.queryByText('Clear targets')).not.toBeInTheDocument();
+  expect(screen.queryByText(/\/ 4\b/)).not.toBeInTheDocument();
+  const countdown = screen.getByRole('status');
+  expect(countdown).toHaveAccessibleName('Zombie encounter begins in 3');
+  expect(countdown).toBeVisible();
 });
 
 describe('GameHud reload reminder', () => {
-  it('keeps the center crosshair on desktop and removes it on the touch path', () => {
+  it('centers a crosshair during both desktop and touch play', () => {
     const props = {
       damageRevision: 0,
       emptyFirePulse: 0,
@@ -37,7 +44,7 @@ describe('GameHud reload reminder', () => {
 
     expect(container.querySelector('.crosshair')).toBeInTheDocument();
     rerender(<GameHud {...props} touchControls />);
-    expect(container.querySelector('.crosshair')).not.toBeInTheDocument();
+    expect(container.querySelector('.crosshair')).toBeInTheDocument();
   });
 
   it('shows only for an empty magazine outside reload', () => {

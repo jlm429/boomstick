@@ -7,17 +7,21 @@ released, the game pauses and clears held input. Select **Resume** to capture th
 from that click.
 
 When the browser reports one or more touch points and a coarse primary pointer, the entry prompt
-shows touch controls instead. Touch play starts without pointer lock. Drag the left stick to move
-and use the right-side gameplay area to aim or fire. Releasing a primary pointer there in less than
-250 milliseconds after moving less than 10 pixels immediately turns the authoritative player camera
-and visible weapon toward the release position, then fires once along the new camera-forward
-direction. Reaching 10 pixels commits the gesture to camera look and never fires. Cancelled
-gestures, lost pointer capture, added look pointers, and UI controls do not themselves produce a
-shot. Movement and UI touches remain independent from an owned look tap, so movement, aiming,
-shooting, and reloading can overlap in either touch order. The center crosshair is hidden for touch
-controls because a tap updates the camera aim. Jump, Reload, and Pause use dedicated labeled
-controls. Touch pointers and queued input clear when play pauses, the tab is hidden, the run resets,
-or the scene unmounts.
+shows touch controls instead. Touch play starts without pointer lock. Push the left stick farther
+to move faster. The inner 12% of its travel ignores drift. Drag on the right to move the view
+under the fixed crosshair. Only travel beyond the first two CSS pixels moves the view. A touch
+that starts in the aiming area never fires, even if it ends on **Fire**.
+
+Press and release inside the **Fire** circle for one shot at the crosshair. You can hold the
+button while using other fingers to move, aim or jump. Holding never repeats. Release outside
+the circle to cancel. The game also cancels the press if the browser cancels the touch, loses
+pointer capture or loses focus, or if you pause, hide the tab or restart. With **Fire** focused,
+press `Enter` or `Space` once per shot.
+
+**Loading** means the controls are still connecting. **Ready** means you can shoot. **Wait**
+marks the 320 ms cooldown between shots. **Empty** calls for **Reload**, and **Reloading**
+lasts until the magazine refills. If you release too early, the game won't fire automatically
+when it becomes ready.
 
 From the pause dialog, select **Restart** to return to the arena spawn and begin a fresh training
 run with full health, a restored weapon, restored lights and targets, and no zombie, or select
@@ -43,8 +47,8 @@ encounter and resume the selected control mode for a fresh run.
 | -------------------- | -------------------------- |
 | Enter Arena / Resume | Start or resume touch play |
 | Left movement stick  | Move                       |
-| Tap the right side   | Fire the shotgun           |
-| Drag the right side  | Look                       |
+| **Fire**             | Shoot at the crosshair     |
+| Drag the right side  | Aim                        |
 | **Reload**           | Reload the magazine        |
 | **Jump**             | Jump                       |
 | **Pause**            | Pause and clear input      |
@@ -61,8 +65,8 @@ disabled while the magazine is empty or a reload is in progress. Press `R` or ta
 partially empty magazine to begin a fixed 1.15-second reload that refills all 10 rounds. At zero
 rounds, the HUD shows **R to Reload** on desktop or **Tap Reload** on touch until reloading begins or
 ammunition is restored; firing while empty pulses the reminder again without adding another message.
-A successful shot plays the shotgun blast once, and each trigger press while empty plays the
-empty-trigger sound once. A valid reload plays its sound once when reloading begins; rate-limited
+A successful shot plays the shotgun blast once. Each attempt to fire while empty plays the
+empty-trigger sound once. A valid reload plays its sound once when reloading begins. Rate-limited
 shots, shots during reload, and ignored reload attempts are silent.
 
 Effects become available after their audio assets finish loading. Sounds triggered while audio is
@@ -73,8 +77,9 @@ requires another gesture, a gameplay tap, click, or key press retries activation
 Shots play an impact sound when their nearest pellet collisions hit arena walls, obstacles, or
 targets. Each target's visible meter updates as hits reduce its health. Pellet damage scales smoothly
 with distance from the shot origin and accuracy on the target face. A depleted board dims and lets
-shots pass through, but still blocks movement. The HUD prompts you to shoot all targets to begin
-zombie practice and shows how many you have cleared. Clearing the last one starts a 3, 2, 1 countdown.
+shots pass through, but still blocks movement. The HUD shows the training objective and how many
+targets you have cleared. On touch, look for **Clear targets**. Clearing the last target replaces
+the objective and count with a 3, 2, 1 countdown to zombie practice.
 If the renderer still needs time after the countdown, the HUD shows **Preparing zombie encounter…**
 for up to two more seconds of active play. When the encounter starts, the boards and stands
 disappear, leaving their lanes open. Five zombies emerge together from behind arena structures.

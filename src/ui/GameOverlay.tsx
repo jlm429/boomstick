@@ -64,7 +64,7 @@ export function GameHud({
   return (
     <>
       <div className={playerAlive ? 'hud' : 'hud is-player-down'} aria-hidden="true">
-        {!touchControls && (
+        {(!touchControls || playing) && (
           <div className="crosshair">
             <i />
             <i />
@@ -98,10 +98,17 @@ export function GameHud({
         />
       )}
       {playing && playerAlive && targetsCleared !== null && (
-        <div className="training-objective" role="status">
-          <span>Shoot all targets to begin zombie practice</span>
+        <div
+          className="training-objective"
+          role="status"
+          aria-label={touchControls ? 'Shoot all targets to begin zombie practice' : undefined}
+        >
+          <span>
+            {touchControls ? 'Clear targets' : 'Shoot all targets to begin zombie practice'}
+          </span>
           <strong>
-            {targetsCleared} / {ARENA_TARGETS.length} cleared
+            {targetsCleared} / {ARENA_TARGETS.length}
+            {!touchControls && ' cleared'}
           </strong>
         </div>
       )}
@@ -186,8 +193,8 @@ export function EntryPrompt({
   const controls = touchControls
     ? [
         ['Left stick', 'Move'],
-        ['Right tap', 'Shoot'],
-        ['Right drag', 'Look'],
+        ['Right drag', 'Aim'],
+        ['Fire', 'Shoot at center'],
         ['Jump', 'Jump'],
         ['Reload', 'Reload'],
         ['Pause', 'Pause'],
@@ -205,7 +212,7 @@ export function EntryPrompt({
       <p id="entry-title">Enter Arena</p>
       <span className="entry-instruction">
         {touchControls
-          ? 'Tap to begin. Tap the right side to shoot or drag to look.'
+          ? 'Drag on the right to aim. Release Fire to shoot at the crosshair.'
           : 'Click to capture the mouse and begin.'}
       </span>
       <button className="button button-primary" onClick={onEnter}>
