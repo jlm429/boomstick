@@ -9,8 +9,9 @@ from that click.
 When the browser reports one or more touch points and a coarse primary pointer, the entry prompt
 shows touch controls instead. Touch play starts without pointer lock.
 
-- Drag anywhere on the right, including the **Aim** pad, to turn the view under the fixed
-  crosshair. Lift and tap in the same spot to fire once at the crosshair.
+- Drag in the right-side aiming area, including the **Aim** pad, to turn the view under the
+  fixed crosshair. A quick tap anywhere in that area fires once at the crosshair. If you're
+  already dragging, lift your thumb before tapping.
 - Drag the **Move** stick to move. Push farther from its center to move faster. The inner 12%
   of stick travel ignores drift. Tap anywhere on the stick to reload without moving.
 - Use both thumbs together. You can move while firing or aim while reloading. Each surface
