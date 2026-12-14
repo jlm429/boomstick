@@ -27,8 +27,8 @@ all five corpses are removed, hidden completion HUD, and full encounter restorat
 Restart Training, and Retry. Also verify pause and menu return. On a coarse touch device, also
 verify entry without pointer lock; the simultaneous and rejected touch gesture cases in
 [Controls](controls.md); held input clearing on pause, tab return, restart, and menu return; no
-overlap between the HUD and controls; a fixed crosshair, proportional movement, drag-only aim,
-and centered Fire releases with cooldown, empty and reload feedback; and usable portrait, landscape, and safe-area layouts. Repeat
+overlap between the HUD and controls; a fixed crosshair, proportional stick movement,
+relative aim, quick taps to fire and reload, cooldown and empty feedback; and usable portrait, landscape, and safe-area layouts. Repeat
 the desktop pointer-lock, keyboard, and mouse checks with touch emulation disabled.
 Compare shooting, reload, empty-trigger, impact, and bite effects in Chrome, Firefox, and Safari.
 Check the audio recovery behavior in [Controls](controls.md) after both window blur/focus and tab

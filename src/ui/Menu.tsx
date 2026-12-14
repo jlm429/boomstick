@@ -53,10 +53,10 @@ export function Controls({
 }) {
   const controls = touchControls
     ? [
-        ['Left stick', 'Move'],
-        ['Right drag', 'Aim'],
-        ['Fire', 'Shoot at center'],
-        ['Reload', 'Reload'],
+        ['Drag stick', 'Move'],
+        ['Drag right side', 'Aim'],
+        ['Tap stick', 'Reload'],
+        ['Tap right side', 'Fire'],
         ['Jump', 'Jump'],
         ['Pause', 'Pause'],
       ]

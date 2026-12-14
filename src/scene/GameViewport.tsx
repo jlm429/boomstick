@@ -263,7 +263,7 @@ export function GameViewport({
     <Canvas
       aria-label={
         touchControls
-          ? 'Boomstick arena. Drag on the right to aim.'
+          ? 'Boomstick arena. Drag on the right to aim and tap to fire.'
           : 'Boomstick arena. Use Enter Arena to enable mouse look.'
       }
       className="game-viewport"

@@ -7,19 +7,24 @@ released, the game pauses and clears held input. Select **Resume** to capture th
 from that click.
 
 When the browser reports one or more touch points and a coarse primary pointer, the entry prompt
-shows touch controls instead. Touch play starts without pointer lock. Push the left stick farther
-to move faster. The inner 12% of its travel ignores drift. Drag on the right to move the view
-under the fixed crosshair. Only travel beyond the first two CSS pixels moves the view. A touch
-that starts in the aiming area never fires, even if it ends on **Fire**.
+shows touch controls instead. Touch play starts without pointer lock.
 
-Press and release inside the **Fire** circle for one shot at the crosshair. You can hold the
-button while using other fingers to move, aim or jump. Holding never repeats. Release outside
-the circle to cancel. The game also cancels the press if the browser cancels the touch, loses
-pointer capture or loses focus, or if you pause, hide the tab or restart. With **Fire** focused,
-press `Enter` or `Space` once per shot.
+- Drag anywhere on the right, including the **Aim** pad, to turn the view under the fixed
+  crosshair. Lift and tap in the same spot to fire once at the crosshair.
+- Drag the **Move** stick to move. Push farther from its center to move faster. The inner 12%
+  of stick travel ignores drift. Tap anywhere on the stick to reload without moving.
+- Use both thumbs together. You can move while firing or aim while reloading. Each surface
+  follows one finger until it lifts or loses capture. Jump and Pause have their own buttons.
+
+A quick tap ends within 220 milliseconds and stays within 10 CSS pixels of its starting point,
+including on release. Both limits are inclusive. Moving farther starts a drag immediately and
+rules out a tap, even if you slide back. Aiming skips the first 10 pixels once, then follows
+small corrections in any direction. Holding still past the time limit does nothing. Neither
+action repeats. Cancellation, lost capture, focus loss, hiding the tab, pause and restart
+discard pending taps. With either pad focused, use Enter or Space for its tap action.
 
 **Loading** means the controls are still connecting. **Ready** means you can shoot. **Wait**
-marks the 320 ms cooldown between shots. **Empty** calls for **Reload**, and **Reloading**
+marks the 320 ms cooldown between shots. **Empty** calls for a tap on the stick, and **Reloading**
 lasts until the magazine refills. If you release too early, the game won't fire automatically
 when it becomes ready.
 
@@ -46,10 +51,10 @@ encounter and resume the selected control mode for a fresh run.
 | Input                | Action                     |
 | -------------------- | -------------------------- |
 | Enter Arena / Resume | Start or resume touch play |
-| Left movement stick  | Move                       |
-| **Fire**             | Shoot at the crosshair     |
+| Drag the left stick  | Move                       |
+| Tap the left stick   | Reload the magazine        |
 | Drag the right side  | Aim                        |
-| **Reload**           | Reload the magazine        |
+| Tap the right side   | Shoot at the crosshair     |
 | **Jump**             | Jump                       |
 | **Pause**            | Pause and clear input      |
 
@@ -61,9 +66,9 @@ one-second camera drop and fade. The defeat screen then offers **Retry**, which 
 and resumes the selected control mode, or **Return to Main Menu**.
 
 The shotgun starts each run with 10 rounds. Each valid shot consumes one round, and firing is
-disabled while the magazine is empty or a reload is in progress. Press `R` or tap **Reload** with a
+disabled while the magazine is empty or a reload is in progress. Press `R` or tap the left stick with a
 partially empty magazine to begin a fixed 1.15-second reload that refills all 10 rounds. At zero
-rounds, the HUD shows **R to Reload** on desktop or **Tap Reload** on touch until reloading begins or
+rounds, the HUD shows **R to Reload** on desktop or **Tap stick to reload** on touch until reloading begins or
 ammunition is restored; firing while empty pulses the reminder again without adding another message.
 A successful shot plays the shotgun blast once. Each attempt to fire while empty plays the
 empty-trigger sound once. A valid reload plays its sound once when reloading begins. Rate-limited

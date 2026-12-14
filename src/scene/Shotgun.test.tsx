@@ -61,7 +61,7 @@ async function createTestScene() {
   return { root, scene, renderer };
 }
 
-it('rejects early touch releases and restores Fire readiness on the first eligible frame', async () => {
+it('rejects early touch releases and restores aim pad readiness on the first eligible frame', async () => {
   const { root, scene } = await createTestScene();
   const input = createTouchInputState();
   const now = vi.spyOn(performance, 'now').mockReturnValue(0);
@@ -91,12 +91,11 @@ it('rejects early touch releases and restores Fire readiness on the first eligib
       <MobileControls input={input} weaponState={weaponState} onPause={vi.fn()} />
     );
     const { rerender } = render(controls());
-    const fire = screen.getByRole('button', { name: 'Fire' });
-    vi.spyOn(fire, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 72, 72));
+    const aim = screen.getByRole('button', { name: /drag to aim, tap to fire/i });
     const tap = () => {
       const touch = { pointerType: 'touch', pointerId: 1, button: 0, clientX: 36, clientY: 36 };
-      fireEvent.pointerDown(fire, touch);
-      fireEvent.pointerUp(fire, touch);
+      fireEvent.pointerDown(aim, touch);
+      fireEvent.pointerUp(aim, touch);
     };
     const frameAt = (ms: number) => {
       now.mockReturnValue(ms);
@@ -105,7 +104,7 @@ it('rejects early touch releases and restores Fire readiness on the first eligib
     const expectWeapon = (ammunition: number, status: string) => {
       rerender(controls());
       expect(weaponState.ammunition).toBe(ammunition);
-      expect(fire).toHaveAccessibleDescription(status);
+      expect(aim).toHaveAccessibleDescription(status);
     };
 
     expectWeapon(10, 'Ready');
