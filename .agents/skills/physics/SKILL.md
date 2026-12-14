@@ -17,7 +17,7 @@ Arena and active training-target bodies are fixed. Each live zombie owns a dynam
 ## Rules
 
 - Preserve the configured fixed timestep and paused-outside-play policy unless the task specifically changes simulation timing. Do not hide localized defects by broadly changing gravity, damping, mass, CCD, collision layout, or timestep.
-- Keep movement frame-rate safe. `Player` clears held input and horizontal velocity after invalid or oversized frame deltas, and resets non-finite or escaped bodies. Preserve or deliberately update those safety behaviors.
+- Preserve the player input and frame safety rules in [Architecture](../../../docs/architecture.md) and reset non-finite or escaped bodies.
 - Do not mutate a body before it exists. Keep body and collider ownership inside the mounted Rapier scene.
 - When changing arena blocks, keep visual geometry and matching collider geometry aligned. Confirm scale and coordinate-space assumptions explicitly.
 

@@ -13,10 +13,10 @@ shows touch controls instead. Touch play starts without pointer lock.
   fixed crosshair. A quick tap anywhere in that area fires once at the crosshair. If you're
   already dragging, lift your thumb before tapping.
 - Drag the **Move** stick to move. Push farther from its center to move faster. Lift to stop
-  and reload, or tap the stick to reload while standing still. You can move again immediately,
+  and reload, or tap anywhere on the stick to reload without moving. You can move again immediately,
   even while reloading. The stick ignores the first 3 CSS pixels of finger drift on contact,
   then tracks distance from the center with a 12% dead zone.
-- Use both thumbs together. You can move while firing or aim while reloading. Each surface
+- Start with either thumb. You can move while aiming or firing and aim while reloading. Each surface
   follows one finger until it lifts or loses capture. Jump and Pause have their own buttons.
 
 A firing tap ends within 220 milliseconds and stays within 10 CSS pixels of its starting point,
@@ -27,9 +27,9 @@ has no time limit. Neither action repeats. Cancellation, lost capture, focus los
 pause and restart discard pending gestures. With either pad focused, use Enter or Space for its tap action.
 
 **Loading** means the controls are still connecting. **Ready** means you can shoot. **Wait**
-marks the 320 ms cooldown between shots. **Empty** calls for a release or tap on the stick, and **Reloading**
-lasts until the magazine refills. If you release too early, the game won't fire automatically
-when it becomes ready.
+marks the 320 ms cooldown between shots. **Empty** means you're out of rounds. **Reloading**
+lasts until the magazine refills. If you tap **Aim** too early, the game won't fire
+automatically when it becomes ready.
 
 From the pause dialog, select **Restart** to return to the arena spawn and begin a fresh training
 run with full health, a restored weapon, restored lights and targets, and no zombie, or select
@@ -69,10 +69,11 @@ one-second camera drop and fade. The defeat screen then offers **Retry**, which 
 and resumes the selected control mode, or **Return to Main Menu**.
 
 The shotgun starts each run with 10 rounds. Each valid shot consumes one round, and firing is
-disabled while the magazine is empty or a reload is in progress. Press `R` or release the left stick
-with a partially empty magazine to begin a fixed 1.15-second reload that refills all 10 rounds. At zero
-rounds, the HUD shows **R to Reload** on desktop or **Lift or tap stick to reload** on touch until reloading begins or
-ammunition is restored; firing while empty pulses the reminder again without adding another message.
+disabled while the magazine is empty or a reload is in progress. Reloading takes 1.15 seconds
+and refills all 10 rounds. The game ignores reload requests while the magazine is full or a
+reload is already underway. At zero rounds, the HUD shows **R to Reload** on desktop or
+**Lift or tap stick to reload** on touch until reloading begins or ammunition is restored.
+Trying to fire while empty pulses the reminder again without adding another message.
 A successful shot plays the shotgun blast once. Each attempt to fire while empty plays the
 empty-trigger sound once. A valid reload plays its sound once when reloading begins. Rate-limited
 shots, shots during reload, and ignored reload attempts are silent.
