@@ -129,6 +129,41 @@ describe('MobileControls', () => {
     expect(reload).toHaveBeenCalledOnce();
   });
 
+  it.each(['look', 'stick'] as const)(
+    'ignores a replayed release when %s immediately reuses the pointer ID',
+    (side) => {
+      const view = setup();
+      const surface = view[side];
+      const action = side === 'look' ? view.trigger : view.reload;
+      const up = at(createEvent.pointerUp(surface, contact), 140);
+      fireEvent(surface, at(createEvent.pointerDown(surface, contact), 100));
+      fireEvent(surface, up);
+      fireEvent(surface, at(createEvent.pointerDown(surface, contact), 140));
+      fireEvent(surface, up);
+      expect(surface).toHaveAttribute('data-pressed', 'true');
+      expect(action).toHaveBeenCalledOnce();
+      fireEvent(surface, at(createEvent.pointerUp(surface, contact), 140));
+      expect(action).toHaveBeenCalledTimes(2);
+    },
+  );
+
+  it('ignores replayed presses and moves across an input reset', () => {
+    const { input, stick } = setup();
+    const down = at(createEvent.pointerDown(stick, contact), 140);
+    const move = at(createEvent.pointerMove(stick, { ...contact, clientX: 84 }), 140);
+    fireEvent(stick, down);
+    fireEvent(stick, move);
+    expect(input.movement()).toEqual([1, 0]);
+    input.clear();
+    fireEvent(stick, down);
+    expect(stick).not.toHaveAttribute('data-pressed');
+    fireEvent(stick, at(createEvent.pointerDown(stick, contact), 140));
+    fireEvent(stick, move);
+    expect(input.movement()).toEqual([0, 0]);
+    fireEvent(stick, at(createEvent.pointerMove(stick, { ...contact, clientX: 84 }), 140));
+    expect(input.movement()).toEqual([1, 0]);
+  });
+
   it('ignores replays after a reversal and a slow frame', () => {
     const { input, stick, reload } = setup();
     const right = { ...contact, clientX: 84 };

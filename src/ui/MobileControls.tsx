@@ -21,7 +21,6 @@ type Gesture = {
   pointerId: number;
   started: number;
   lastMove?: PointerEvent;
-  seenMoves: WeakSet<PointerEvent>;
   x: number;
   y: number;
   dragging: boolean;
@@ -67,6 +66,7 @@ function ActionButton({
 
 function useThumbGesture(action: ThumbAction, input: TouchInputState) {
   const active = useRef<Gesture | null>(null);
+  const seenEvents = useRef(new WeakSet<PointerEvent>());
 
   const clear = useCallback(() => {
     const gesture = active.current;
@@ -112,17 +112,17 @@ function useThumbGesture(action: ThumbAction, input: TouchInputState) {
   };
 
   const currentGesture = (event: PointerEvent) => {
+    if (seenEvents.current.has(event)) return null;
+    seenEvents.current.add(event);
     const gesture = active.current;
     return gesture &&
       event.pointerId === gesture.pointerId &&
-      event.timeStamp >= (gesture.lastMove?.timeStamp ?? gesture.started) &&
-      !gesture.seenMoves.has(event)
+      event.timeStamp >= (gesture.lastMove?.timeStamp ?? gesture.started)
       ? gesture
       : null;
   };
 
   const trackMove = (gesture: Gesture, event: PointerEvent) => {
-    gesture.seenMoves.add(event);
     const last = gesture.lastMove;
     if (
       last?.timeStamp === event.timeStamp &&
@@ -152,6 +152,8 @@ function useThumbGesture(action: ThumbAction, input: TouchInputState) {
 
   const handlers: ButtonHTMLAttributes<HTMLButtonElement> = {
     onPointerDown(event) {
+      if (seenEvents.current.has(event.nativeEvent)) return;
+      seenEvents.current.add(event.nativeEvent);
       if (event.button !== 0 || active.current) return;
       event.preventDefault();
       event.currentTarget.setPointerCapture?.(event.pointerId);
@@ -160,7 +162,6 @@ function useThumbGesture(action: ThumbAction, input: TouchInputState) {
         surface: event.currentTarget,
         pointerId: event.pointerId,
         started: event.nativeEvent.timeStamp,
-        seenMoves: new WeakSet(),
         x: event.clientX,
         y: event.clientY,
         dragging: false,
