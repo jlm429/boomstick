@@ -52,7 +52,6 @@ import {
 } from '../game/zombie';
 import { WEAK_ZOMBIE_ATTACK, ZombieAttackController } from '../game/zombieAttack';
 import { ZombiePursuit } from '../game/zombiePursuit';
-import type { ZombieAttackSlotCoordinator } from '../game/zombieAttackSlots';
 import {
   ZombieGait,
   applyZombieAnimationTimeScales,
@@ -77,7 +76,7 @@ import { ImpactParticles } from './ImpactParticles';
 import { BLOOD_POOL_CAPACITY, ImpactParticlePool } from './particlePool';
 import { ZombiePoseOverlay } from './zombiePose';
 import { createZombieObstacleProbe } from './zombieObstacleProbe';
-import { useZombieMotion } from './useZombieMotion';
+import { useZombieMotion, type ZombiePack } from './useZombieMotion';
 
 const MODEL_SCALE = 0.01;
 const MODEL_FLOOR_OFFSET = 0.16;
@@ -160,14 +159,14 @@ function BiteBurstEffect({
 
 function ZombieActor({
   active,
-  attackSlots,
+  pack,
   playerAlive,
   spawn,
   onPlayerDamage,
   onRemoved,
 }: {
   active: boolean;
-  attackSlots: ZombieAttackSlotCoordinator;
+  pack: ZombiePack;
   playerAlive: boolean;
   spawn: TrainingZombieSpawn;
   onPlayerDamage: (damage: number) => void;
@@ -209,8 +208,8 @@ function ZombieActor({
     [rapier, world],
   );
   const pursuit = useMemo(
-    () => new ZombiePursuit(spawn.id, attackSlots, obstacleProbe),
-    [spawn.id, attackSlots, obstacleProbe],
+    () => new ZombiePursuit(spawn.id, pack.slots, obstacleProbe),
+    [spawn.id, pack, obstacleProbe],
   );
   const [gait] = useState(() => new ZombieGait());
   const modelAsset = useFBX(ZOMBIE_ASSET_URLS.model);
@@ -393,6 +392,8 @@ function ZombieActor({
   };
 
   const safeFrameRef = useZombieMotion(
+    pack,
+    spawn.id,
     bodyRef,
     visualRef,
     () => active && playerAlive && !zombieRef.current.dead,
@@ -610,14 +611,14 @@ export function ZombieAssetWarmup({ onReady }: { onReady: () => void }) {
 
 export function Zombie({
   active,
-  attackSlots,
+  pack,
   playerAlive,
   spawn,
   onPlayerDamage,
   onRemoved,
 }: {
   active: boolean;
-  attackSlots: ZombieAttackSlotCoordinator;
+  pack: ZombiePack;
   playerAlive: boolean;
   spawn: TrainingZombieSpawn;
   onPlayerDamage: (damage: number) => void;
@@ -631,7 +632,7 @@ export function Zombie({
   return present ? (
     <ZombieActor
       active={active}
-      attackSlots={attackSlots}
+      pack={pack}
       playerAlive={playerAlive}
       spawn={spawn}
       onPlayerDamage={onPlayerDamage}

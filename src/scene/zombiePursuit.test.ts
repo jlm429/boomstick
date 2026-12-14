@@ -54,7 +54,6 @@ function simulate(
     const slots = new ZombieAttackSlotCoordinator();
     const actors = spawns.map(({ position, rotation, id, approachFrom }, index) => {
       const body = bodyAt(...position, 6);
-      slots.positions.set(id, body.translation());
       world.createCollider(
         rapier.ColliderDesc.capsule(0.6, ZOMBIE_COLLIDER_RADIUS)
           .setTranslation(0, 0.98, 0)
@@ -63,6 +62,7 @@ function simulate(
       );
       const probe = createZombieObstacleProbe(rapier, world);
       return {
+        id,
         body,
         approachFrom,
         yaw: rotation,
@@ -77,6 +77,7 @@ function simulate(
     });
     let drift = 0;
     let minClearance = Infinity;
+    let minSeparation = Infinity;
     const obstacles = ARENA_BLOCKS.filter(({ id }) => id !== 'floor' && id !== 'landmark-top');
     for (let step = 0; step < seconds / dt; step++) {
       if (step === 60 && change) {
@@ -94,6 +95,13 @@ function simulate(
       const target = player.translation();
       player.setLinvel({ x: 0, y: player.linvel().y, z: 0 }, true);
       drift = Math.max(drift, distance(target, goal));
+      slots.positions.clear();
+      for (const { id, body } of actors) {
+        const position = body.translation();
+        for (const [other] of slots.positions.values())
+          minSeparation = Math.min(minSeparation, distance(position, other));
+        slots.positions.set(id, [position]);
+      }
       for (const actor of actors) {
         const { body, probe } = actor;
         const p = body.translation();
@@ -129,6 +137,7 @@ function simulate(
       if (actors.length === 1 && Number.isFinite(actors[0].firstBite)) break;
     }
     expect(Math.sqrt(minClearance)).toBeGreaterThan(ZOMBIE_COLLIDER_RADIUS - 0.01);
+    expect(minSeparation).toBeGreaterThanOrEqual(2 * ZOMBIE_COLLIDER_RADIUS);
     return {
       bites: actors.map((a) => a.firstBite),
       ranges: actors.map((a) => distance(a.body.translation(), goal)),

@@ -29,7 +29,7 @@ const squaredDistance = (from: ZombieAttackSlotPoint, to: ZombieAttackSlotPoint)
 };
 
 export class ZombieAttackSlotCoordinator {
-  readonly positions = new Map<string, ZombieAttackSlotPoint>();
+  readonly positions = new Map<string, readonly ZombieAttackSlotPoint[]>();
   private readonly owners = {
     attack: new Map<number, string>(),
     waiting: new Map<number, string>(),

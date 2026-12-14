@@ -135,8 +135,9 @@ export class ZombiePursuit {
 
   private lane(from: Point, to: Point, player: Point) {
     let length = freeDistance(from, to, player, playerClearance);
-    for (const [id, position] of this.slots.positions) {
-      if (id !== this.id)
+    for (const [id, positions] of this.slots.positions) {
+      if (id === this.id) continue;
+      for (const position of positions)
         length = Math.min(length, freeDistance(from, to, position, zombieClearance));
     }
     return length;
@@ -147,15 +148,17 @@ export class ZombiePursuit {
     const dz = to.z - from.z;
     const length = distance(from, to);
     const travel = Math.min(stride, length);
-    for (const [id, position] of this.slots.positions) {
-      if (id === this.id || freeDistance(from, to, position, zombieClearance) >= travel)
-        continue;
-      const x = position.x - from.x;
-      const z = position.z - from.z;
-      const scale = travel / length;
-      const tangent = ((dz * x - dx * z) * scale) / (x * x + z * z);
-      const slide = { x: from.x - z * tangent, z: from.z + x * tangent };
-      return this.probe.canWalk(from, slide) ? slide : from;
+    for (const [id, positions] of this.slots.positions) {
+      if (id === this.id) continue;
+      for (const position of positions) {
+        if (freeDistance(from, to, position, zombieClearance) >= travel) continue;
+        const x = position.x - from.x;
+        const z = position.z - from.z;
+        const scale = travel / length;
+        const tangent = ((dz * x - dx * z) * scale) / (x * x + z * z);
+        const slide = { x: from.x - z * tangent, z: from.z + x * tangent };
+        return this.probe.canWalk(from, slide) ? slide : from;
+      }
     }
     return to;
   }
@@ -207,7 +210,6 @@ export class ZombiePursuit {
     speed: number,
     delta: number,
   ) {
-    this.slots.positions.set(this.id, from);
     const stride = speed * delta;
     const destination = this.destination(from, player, mode, stride);
     const to = mode === 'chase' ? this.steer(from, destination, stride) : destination;
@@ -227,6 +229,12 @@ export class ZombiePursuit {
             Math.max(0, Math.cos(angle - yaw))) /
           length
         : 0;
-    return { yaw, x: movement.x * velocityScale, z: movement.z * velocityScale };
+    const x = movement.x * velocityScale;
+    const z = movement.z * velocityScale;
+    this.slots.positions.set(
+      this.id,
+      x || z ? [{ x: from.x + x * delta, z: from.z + z * delta }, from] : [from],
+    );
+    return { yaw, x, z };
   }
 }
