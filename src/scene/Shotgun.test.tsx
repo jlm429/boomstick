@@ -1,9 +1,21 @@
 import { act } from 'react';
 import { createRoot, extend } from '@react-three/fiber';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
+import { createTouchInputState } from '../game/input';
 import { INITIAL_WEAPON_STATE } from '../game/shooting';
-import { Shotgun } from './CombatScene';
+import { MobileControls } from '../ui/MobileControls';
+import { EffectAudioContext } from './AudioContext';
+import { CombatScene, Shotgun } from './CombatScene';
+import { EffectAudio } from './effectAudio';
+import { Player } from './Player';
+
+vi.mock('@react-three/rapier', () => ({
+  CapsuleCollider: () => null,
+  RigidBody: () => null,
+  useAfterPhysicsStep: vi.fn(),
+}));
 
 vi.mock('three', async () => {
   const { createRequire } = await vi.importActual<{
@@ -18,6 +30,7 @@ extend({
   PointLight: THREE.PointLight,
   BoxGeometry: THREE.BoxGeometry,
   CylinderGeometry: THREE.CylinderGeometry,
+  SphereGeometry: THREE.SphereGeometry,
   RingGeometry: THREE.RingGeometry,
   CircleGeometry: THREE.CircleGeometry,
   ConeGeometry: THREE.ConeGeometry,
@@ -25,26 +38,97 @@ extend({
   MeshBasicMaterial: THREE.MeshBasicMaterial,
 });
 
+async function createTestScene() {
+  vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
+  const canvas = document.createElement('canvas');
+  const scene = new THREE.Scene();
+  const root = createRoot(canvas);
+  const renderer = {
+    render: vi.fn(),
+    compile: vi.fn(),
+    setSize: vi.fn(),
+    setPixelRatio: vi.fn(),
+    getPixelRatio: () => 1,
+    domElement: canvas,
+    xr: { addEventListener: vi.fn(), removeEventListener: vi.fn() },
+  } as unknown as THREE.WebGLRenderer;
+  await root.configure({
+    gl: renderer,
+    scene,
+    frameloop: 'never',
+    size: { width: 640, height: 480, top: 0, left: 0 },
+  });
+  return { root, scene, renderer };
+}
+
+it('rejects early touch releases and restores Fire readiness on the first eligible frame', async () => {
+  const { root, scene } = await createTestScene();
+  const input = createTouchInputState();
+  const now = vi.spyOn(performance, 'now').mockReturnValue(0);
+  let weaponState = INITIAL_WEAPON_STATE;
+  try {
+    const store = await act(async () =>
+      root.render(
+        <EffectAudioContext.Provider value={new EffectAudio()}>
+          <CombatScene
+            active
+            playerLifeState="alive"
+            showTargets={false}
+            zombieRendererReady
+            touchInput={input}
+            onEncounterStateChange={vi.fn()}
+            onEmptyFire={vi.fn()}
+            onWeaponStateChange={(state) => {
+              weaponState = state;
+            }}
+          />
+          <Player active invertY={false} lifeState="alive" touchInput={input} />
+        </EffectAudioContext.Provider>,
+      ),
+    );
+    scene.updateMatrixWorld(true);
+    const controls = () => (
+      <MobileControls input={input} weaponState={weaponState} onPause={vi.fn()} />
+    );
+    const { rerender } = render(controls());
+    const fire = screen.getByRole('button', { name: 'Fire' });
+    vi.spyOn(fire, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 72, 72));
+    const tap = () => {
+      const touch = { pointerType: 'touch', pointerId: 1, button: 0, clientX: 36, clientY: 36 };
+      fireEvent.pointerDown(fire, touch);
+      fireEvent.pointerUp(fire, touch);
+    };
+    const frameAt = (ms: number) => {
+      now.mockReturnValue(ms);
+      act(() => store.getState().advance(ms / 1000));
+    };
+    const expectWeapon = (ammunition: number, status: string) => {
+      rerender(controls());
+      expect(weaponState.ammunition).toBe(ammunition);
+      expect(fire).toHaveAccessibleDescription(status);
+    };
+
+    expectWeapon(10, 'Ready');
+    tap();
+    expectWeapon(9, 'Wait');
+    frameAt(319);
+    expectWeapon(9, 'Wait');
+    tap();
+    expectWeapon(9, 'Wait');
+    frameAt(320);
+    expectWeapon(9, 'Ready');
+    tap();
+    expectWeapon(8, 'Wait');
+  } finally {
+    vi.restoreAllMocks();
+    await act(async () => root.unmount());
+    vi.unstubAllGlobals();
+  }
+});
+
 describe('shotgun decorative surfaces', () => {
   it('exposes outward muzzle faces and raised trim on both sides', async () => {
-    vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
-    const canvas = document.createElement('canvas');
-    const scene = new THREE.Scene();
-    const root = createRoot(canvas);
-    const renderer = {
-      render: vi.fn(),
-      compile: vi.fn(),
-      setSize: vi.fn(),
-      setPixelRatio: vi.fn(),
-      domElement: canvas,
-      xr: { addEventListener: vi.fn(), removeEventListener: vi.fn() },
-    } as unknown as THREE.WebGLRenderer;
-    await root.configure({
-      gl: renderer,
-      scene,
-      frameloop: 'never',
-      size: { width: 640, height: 480, top: 0, left: 0 },
-    });
+    const { root, scene } = await createTestScene();
     try {
       await act(async () => {
         root.render(
@@ -104,24 +188,7 @@ describe('shotgun decorative surfaces', () => {
   });
 
   it('bounds flash lifetime, freezes pause and never retriggers from an unrelated render', async () => {
-    vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
-    const canvas = document.createElement('canvas');
-    const scene = new THREE.Scene();
-    const root = createRoot(canvas);
-    const renderer = {
-      render: vi.fn(),
-      compile: vi.fn(),
-      setSize: vi.fn(),
-      setPixelRatio: vi.fn(),
-      domElement: canvas,
-      xr: { addEventListener: vi.fn(), removeEventListener: vi.fn() },
-    } as unknown as THREE.WebGLRenderer;
-    await root.configure({
-      gl: renderer,
-      scene,
-      frameloop: 'never',
-      size: { width: 640, height: 480, top: 0, left: 0 },
-    });
+    const { root, scene, renderer } = await createTestScene();
     const shotIdRef = { current: 0 };
     const weaponStateRef = { current: { ...INITIAL_WEAPON_STATE } };
     const reloadStartedAtRef = { current: 0 };

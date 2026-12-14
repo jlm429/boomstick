@@ -16,10 +16,17 @@ it('shows the shooting objective and updates the cleared count during practice',
   expect(screen.getByText('Shoot all targets to begin zombie practice')).toBeVisible();
   expect(screen.getByText('0 / 4 cleared')).toBeVisible();
   rerender(<GameHud {...props} targetsCleared={1} touchControls />);
+  expect(screen.getByRole('status')).toHaveAccessibleName(
+    'Shoot all targets to begin zombie practice',
+  );
+  expect(screen.getByText('Clear targets')).toBeVisible();
   expect(screen.getByText('1 / 4')).toBeVisible();
-  rerender(<GameHud {...props} targetsCleared={null} encounterCountdown={3} />);
-  expect(screen.queryByText('1 / 4')).toBeNull();
-  expect(screen.getByRole('status', { name: 'Zombie encounter begins in 3' })).toBeVisible();
+  rerender(<GameHud {...props} targetsCleared={null} encounterCountdown={3} touchControls />);
+  expect(screen.queryByText('Clear targets')).not.toBeInTheDocument();
+  expect(screen.queryByText(/\/ 4\b/)).not.toBeInTheDocument();
+  const countdown = screen.getByRole('status');
+  expect(countdown).toHaveAccessibleName('Zombie encounter begins in 3');
+  expect(countdown).toBeVisible();
 });
 
 describe('GameHud reload reminder', () => {
