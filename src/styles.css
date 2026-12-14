@@ -184,6 +184,10 @@ h2 {
   inset: 0;
   background: #130e0e;
 }
+.game-shell.has-touch-controls {
+  /* Let the fixed insets follow the visible area when mobile browser bars expand. */
+  min-height: 0;
+}
 .game-shell.touch-gameplay-active {
   touch-action: none;
   overscroll-behavior: none;
@@ -406,7 +410,12 @@ h2 {
   font-variant-numeric: tabular-nums;
 }
 .has-touch-controls .training-objective {
-  top: calc(max(0.75rem, env(safe-area-inset-top)) + 5.25rem);
+  top: calc(max(0.75rem, env(safe-area-inset-top)) + 3.5rem);
+  left: max(0.75rem, env(safe-area-inset-left));
+  transform: none;
+  gap: 0.5rem;
+  padding: 0.32rem 0.5rem;
+  font-size: 0.75rem;
 }
 .encounter-countdown {
   position: absolute;
@@ -787,6 +796,19 @@ h2 {
   left: 38%;
   pointer-events: auto;
 }
+.mobile-look-zone::before {
+  content: '‹  AIM  ›';
+  position: absolute;
+  top: 32%;
+  right: max(1rem, env(safe-area-inset-right));
+  color: #fff1d4;
+  background: #101312b3;
+  border-radius: 1rem;
+  padding: 0.25rem 0.6rem;
+  font-size: 0.65rem;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+}
 .mobile-movement {
   --movement-size: clamp(6.5rem, 25vmin, 8.5rem);
   position: fixed;
@@ -849,14 +871,53 @@ h2 {
     0 0.4rem 1.2rem #0008;
   text-align: center;
   text-transform: uppercase;
-  font-size: 0.58rem;
-  font-weight: 900;
-  letter-spacing: 0.08em;
-  backdrop-filter: blur(3px);
+  font-size: 0.65rem;
+  font-weight: 800;
+  letter-spacing: 0.025em;
 }
-.mobile-action:active {
+.mobile-action:not(.mobile-fire):active {
   transform: scale(0.94);
   background: #55200fd9;
+}
+.mobile-fire {
+  bottom: 4.25rem;
+  right: 2rem;
+  width: 4.5rem;
+  height: 4.5rem;
+  align-content: center;
+  gap: 0.15rem;
+  border: 2px solid #f6c187;
+  background: #241c17f5;
+  font-size: 1rem;
+  letter-spacing: 0.06em;
+  line-height: 1.15;
+}
+.mobile-fire span {
+  font-size: 0.625rem;
+  font-weight: 700;
+  letter-spacing: 0;
+  text-transform: none;
+  pointer-events: none;
+}
+.mobile-fire[data-status='Ready'] {
+  color: #fff8ed;
+  background: linear-gradient(#b83e14, #79240e);
+  box-shadow:
+    inset 0 0 0 3px #351709,
+    0 4px 12px #0009;
+}
+.mobile-fire[data-status='Wait'] {
+  border-color: #948579;
+  color: #d6c8b9;
+}
+.mobile-fire[data-status='Empty'] {
+  color: #ffac85;
+  border-color: #f66332;
+}
+.mobile-fire[data-pressed='true'] {
+  color: #231309;
+  background: #ffd69c;
+  box-shadow: inset 0 0 0 4px #6e311c;
 }
 .mobile-jump {
   right: 0;
@@ -874,9 +935,22 @@ h2 {
   height: 3.25rem;
   min-width: 3.25rem;
   min-height: 3.25rem;
-  font-size: 0.5rem;
+  font-size: 0.625rem;
+}
+.has-touch-controls .crosshair i {
+  background: #fff;
+  box-shadow:
+    0 0 0 1px #19140f,
+    0 1px 3px #000;
+}
+.has-touch-controls .crosshair i:first-child {
+  height: 2px;
+}
+.has-touch-controls .crosshair i:last-child {
+  width: 2px;
 }
 .has-touch-controls .hud {
+  --health-width: clamp(7rem, 34vw, 9.5rem);
   padding: max(0.75rem, env(safe-area-inset-top)) max(0.75rem, env(safe-area-inset-right))
     max(0.75rem, env(safe-area-inset-bottom)) max(0.75rem, env(safe-area-inset-left));
 }
@@ -887,6 +961,7 @@ h2 {
   display: none;
 }
 .has-touch-controls .hud-health {
+  width: var(--health-width);
   top: max(0.75rem, env(safe-area-inset-top));
   right: auto;
   bottom: auto;
@@ -896,14 +971,20 @@ h2 {
   top: max(0.75rem, env(safe-area-inset-top));
   right: auto;
   bottom: auto;
-  left: calc(max(0.75rem, env(safe-area-inset-left)) + 11.4rem);
+  left: calc(max(0.75rem, env(safe-area-inset-left)) + var(--health-width) + 0.5rem);
+  min-width: 4.75rem;
+  min-height: 2.48rem;
+  display: grid;
+  place-items: center;
+  padding: 0.4rem;
+  letter-spacing: 0.06em;
 }
 .has-touch-controls .hud-reload-reminder {
-  top: calc(max(0.75rem, env(safe-area-inset-top)) + 3.15rem);
+  top: calc(max(0.75rem, env(safe-area-inset-top)) + 3.5rem);
   right: auto;
   bottom: auto;
-  left: 50%;
-  translate: -50% 0;
+  left: calc(max(0.75rem, env(safe-area-inset-left)) + 9rem);
+  padding: 0.35rem 0.5rem;
   line-height: 1rem;
   white-space: nowrap;
 }
@@ -954,6 +1035,9 @@ h2 {
     right: 0.8rem;
     bottom: 5rem;
   }
+}
+.has-touch-controls .entry-prompt {
+  transform: translate(-50%, -50%);
 }
 @media (max-height: 680px) {
   .entry-prompt {

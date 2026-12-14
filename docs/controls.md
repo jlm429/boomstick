@@ -7,17 +7,17 @@ released, the game pauses and clears held input. Select **Resume** to capture th
 from that click.
 
 When the browser reports one or more touch points and a coarse primary pointer, the entry prompt
-shows touch controls instead. Touch play starts without pointer lock. Drag the left stick to move
-and use the right-side gameplay area to aim or fire. Releasing a primary pointer there in less than
-250 milliseconds after moving less than 10 pixels immediately turns the authoritative player camera
-and visible weapon toward the release position, then fires once along the new camera-forward
-direction. Reaching 10 pixels commits the gesture to camera look and never fires. Cancelled
-gestures, lost pointer capture, added look pointers, and UI controls do not themselves produce a
-shot. Movement and UI touches remain independent from an owned look tap, so movement, aiming,
-shooting, and reloading can overlap in either touch order. The center crosshair is hidden for touch
-controls because a tap updates the camera aim. Jump, Reload, and Pause use dedicated labeled
-controls. Touch pointers and queued input clear when play pauses, the tab is hidden, the run resets,
-or the scene unmounts.
+shows touch controls instead. Touch play starts without pointer lock. Push the left stick farther
+to move faster. The inner 12% of its travel ignores drift. Drag on the right to aim the fixed
+crosshair. Only travel beyond the first two CSS pixels moves the view. Taps and drags across
+buttons never shoot.
+
+Press and release **Fire** inside its circle for one centered shot. You can drift within the
+button or hold it while aiming with another finger. Holding never repeats. **Ready** means you
+can shoot. **Wait** marks the 320 ms between shots. **Empty** calls for **Reload**, and
+**Reloading** lasts until the magazine refills. A release while unavailable is discarded.
+Moving, aiming, jumping and firing use independent touches. Cancellation, lost capture, blur,
+pause, hiding the tab or restarting cancels a held press.
 
 From the pause dialog, select **Restart** to return to the arena spawn and begin a fresh training
 run with full health, a restored weapon, restored lights and targets, and no zombie, or select
@@ -43,8 +43,8 @@ encounter and resume the selected control mode for a fresh run.
 | -------------------- | -------------------------- |
 | Enter Arena / Resume | Start or resume touch play |
 | Left movement stick  | Move                       |
-| Tap the right side   | Fire the shotgun           |
-| Drag the right side  | Look                       |
+| **Fire**             | Shoot at the crosshair     |
+| Drag the right side  | Aim                        |
 | **Reload**           | Reload the magazine        |
 | **Jump**             | Jump                       |
 | **Pause**            | Pause and clear input      |

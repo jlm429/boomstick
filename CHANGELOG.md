@@ -4,6 +4,8 @@ All notable changes are documented here.
 
 ## Unreleased
 
+- Added proportional touch movement, drag aiming and a centered crosshair. A dedicated Fire button shows when the next shot is ready.
+
 - Added a sunlit industrial skyline, numbered concrete bays and worn lane markings. All four targets are visible from spawn and clear away when pursuit begins.
 - Zombies round cover, follow players into corners and yield to each other. Their gait now follows actual movement.
 

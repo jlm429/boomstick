@@ -27,8 +27,8 @@ all five corpses are removed, hidden completion HUD, and full encounter restorat
 Restart Training, and Retry. Also verify pause and menu return. On a coarse touch device, also
 verify entry without pointer lock; the simultaneous and rejected touch gesture cases in
 [Controls](controls.md); held input clearing on pause, tab return, restart, and menu return; no
-overlap between the HUD and controls; hidden touch crosshair; center and off-center tap aim with
-camera, weapon, and shot agreement; and usable portrait, landscape, and safe-area layouts. Repeat
+overlap between the HUD and controls; a fixed crosshair, proportional movement, drag-only aim,
+and centered Fire releases with cooldown, empty and reload feedback; and usable portrait, landscape, and safe-area layouts. Repeat
 the desktop pointer-lock, keyboard, and mouse checks with touch emulation disabled.
 Compare shooting, reload, empty-trigger, impact, and bite effects in Chrome, Firefox, and Safari.
 Check the audio recovery behavior in [Controls](controls.md) after both window blur/focus and tab
@@ -36,7 +36,7 @@ hide/show during active touch play, including a gesture retry when automatic res
 Check that pause, death, restart, and menu return do not replay stale sounds.
 Development builds expose quiet live state at `window.__BOOMSTICK_DIAGNOSTICS__`, including Canvas
 size, WebGL state, frame count, camera, Rapier readiness, player position, pressed controls, and the
-latest successful shot coordinates and direction, renderer workload, and physics object counts.
+latest successful shot direction, renderer workload, and physics object counts.
 Diagnostics are excluded from production builds. Automated or headless
 pointer-lock simulation is useful for state coverage, but it does not replace hands-on browser
 verification.

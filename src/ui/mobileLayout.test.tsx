@@ -23,6 +23,7 @@ describe('mobile gameplay layering', () => {
     const movement = container.querySelector('.mobile-movement')!;
     const actions = container.querySelector('.mobile-actions')!;
 
+    expect(getComputedStyle(container.querySelector('main')!).minHeight).toBe('0px');
     expect(getComputedStyle(canvas)).toMatchObject({ position: 'absolute', zIndex: '0' });
     expect(getComputedStyle(hud)).toMatchObject({ position: 'absolute', zIndex: '2' });
     expect(getComputedStyle(controls)).toMatchObject({ position: 'fixed', zIndex: '3' });

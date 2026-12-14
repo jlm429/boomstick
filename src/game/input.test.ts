@@ -105,42 +105,33 @@ describe('touch input state', () => {
     expect(input.consumeJump()).toBe(false);
   });
 
-  it('dispatches gameplay actions only to current subscribers', () => {
+  it('filters stick drift and scales radial travel continuously to full speed', () => {
+    const input = createTouchInputState();
+    input.setMovement(0.08, 0.08);
+    expect(input.movement()).toEqual([0, 0]);
+    input.setMovement(0.56 * 0.6, -0.56 * 0.8);
+    expect(input.movement()[0]).toBeCloseTo(0.3);
+    expect(input.movement()[1]).toBeCloseTo(-0.4);
+    input.setMovement(3, 4);
+    expect(input.movement()[0]).toBeCloseTo(0.6);
+    expect(input.movement()[1]).toBeCloseTo(0.8);
+  });
+
+  it('drops trigger releases before startup and between subscriptions', () => {
     const input = createTouchInputState();
     const fire = vi.fn();
+    input.requestAction('trigger');
+    input.subscribeAction('trigger', () => input.requestAction('fire'));
+    expect(input.fireConnected()).toBe(false);
+    input.requestAction('trigger');
     const unsubscribe = input.subscribeAction('fire', fire);
-
-    input.requestAction('fire', { clientX: 320, clientY: 180 });
+    expect(input.fireConnected()).toBe(true);
+    expect(fire).not.toHaveBeenCalled();
+    input.requestAction('trigger');
     unsubscribe();
-    input.requestAction('fire', { clientX: 120, clientY: 90 });
-
+    input.requestAction('trigger');
+    input.subscribeAction('fire', fire);
     expect(fire).toHaveBeenCalledOnce();
-    expect(fire).toHaveBeenCalledWith({ clientX: 320, clientY: 180 });
-  });
-
-  it('delivers actions requested before their authoritative subscriber exactly once', () => {
-    const input = createTouchInputState();
-    const aimFire = vi.fn();
-    const coordinates = { clientX: 320, clientY: 180 };
-
-    input.requestAction('aim-fire', coordinates);
-    const unsubscribe = input.subscribeAction('aim-fire', aimFire);
-    unsubscribe();
-    input.subscribeAction('aim-fire', vi.fn());
-
-    expect(aimFire).toHaveBeenCalledOnce();
-    expect(aimFire).toHaveBeenCalledWith(coordinates);
-  });
-
-  it('clears actions queued before a subscriber becomes ready', () => {
-    const input = createTouchInputState();
-    const aimFire = vi.fn();
-
-    input.requestAction('aim-fire', { clientX: 320, clientY: 180 });
-    input.clear();
-    input.subscribeAction('aim-fire', aimFire);
-
-    expect(aimFire).not.toHaveBeenCalled();
   });
 
   it('consumes queued look through the shared yaw and pitch authority', () => {
@@ -152,23 +143,6 @@ describe('touch input state', () => {
     expect(orientation.yaw).toBeCloseTo(0.256);
     expect(orientation.pitch).toBeCloseTo(-0.128);
     expect(input.consumeLook()).toEqual([0, 0]);
-  });
-
-  it('sequences an aim tap before its single authoritative fire action', () => {
-    const input = createTouchInputState();
-    const sequence: string[] = [];
-    const coordinates = { clientX: 320, clientY: 180 };
-    input.subscribeAction('aim-fire', (received) => {
-      sequence.push(`aim:${received?.clientX},${received?.clientY}`);
-      input.requestAction('fire', received);
-    });
-    input.subscribeAction('fire', (received) => {
-      sequence.push(`fire:${received?.clientX},${received?.clientY}`);
-    });
-
-    input.requestAction('aim-fire', coordinates);
-
-    expect(sequence).toEqual(['aim:320,180', 'fire:320,180']);
   });
 
   it('clears every held or queued transient without removing action subscriptions', () => {

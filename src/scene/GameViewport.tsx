@@ -261,7 +261,11 @@ export function GameViewport({
 
   return (
     <Canvas
-      aria-label="Boomstick arena. Use Enter Arena to enable mouse look."
+      aria-label={
+        touchControls
+          ? 'Boomstick arena. Drag on the right to aim.'
+          : 'Boomstick arena. Use Enter Arena to enable mouse look.'
+      }
       className="game-viewport"
       camera={{ fov: 76, near: 0.1, far: 120, position: [0, 2.1, 12] }}
       dpr={canvasDprForTouchControls(touchControls)}
