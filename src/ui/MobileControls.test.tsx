@@ -19,6 +19,10 @@ function mockBounds(element: HTMLElement) {
   });
 }
 
+function at(event: Event, timeStamp: number) {
+  return Object.defineProperty(event, 'timeStamp', { value: timeStamp });
+}
+
 describe('MobileControls', () => {
   afterEach(() => {
     vi.useRealTimers();
@@ -125,6 +129,48 @@ describe('MobileControls', () => {
     expect(reload).toHaveBeenCalledOnce();
   });
 
+  it('ignores replays after a reversal and a slow frame', () => {
+    const { input, stick, reload } = setup();
+    const right = { ...contact, clientX: 84 };
+    const left = { ...contact, clientX: 16 };
+    fireEvent(stick, at(createEvent.pointerDown(stick, contact), 100));
+    const first = at(createEvent.pointerMove(stick, right), 120);
+    fireEvent(stick, first);
+    expect(input.movement()).toEqual([1, 0]);
+    const reversal = at(createEvent.pointerMove(stick, left), 140);
+    fireEvent(stick, reversal);
+    fireEvent(stick, first);
+    fireEvent(stick, at(createEvent.pointerUp(stick, right), 130));
+    expect(input.movement()).toEqual([-1, 0]);
+    expect(reload).not.toHaveBeenCalled();
+
+    input.clearFrameInput();
+    fireEvent(stick, reversal);
+    fireEvent(stick, at(createEvent.pointerMove(stick, left), 140));
+    expect(input.movement()).toEqual([0, 0]);
+    fireEvent(stick, at(createEvent.pointerMove(stick, right), 140));
+    fireEvent(stick, reversal);
+    expect(input.movement()).toEqual([1, 0]);
+    fireEvent(stick, at(createEvent.pointerUp(stick, right), 140));
+    expect(input.movement()).toEqual([0, 0]);
+    expect(reload).toHaveBeenCalledOnce();
+  });
+
+  it('ignores stale batched aim excursions and finishes a current tap', () => {
+    const { input, look, trigger } = setup();
+    fireEvent(look, at(createEvent.pointerDown(look, contact), 100));
+    fireEvent(look, at(createEvent.pointerMove(look, contact), 140));
+    const excursion = at(createEvent.pointerMove(look, { ...contact, clientY: 80 }), 120);
+    const move = at(createEvent.pointerMove(look, { ...contact, clientY: 51 }), 150);
+    Object.defineProperty(move, 'getCoalescedEvents', { value: () => [excursion] });
+    fireEvent(look, move);
+    fireEvent(look, at(createEvent.pointerCancel(look, contact), 145));
+    fireEvent(look, at(createEvent.lostPointerCapture(look, contact), 145));
+    fireEvent(look, at(createEvent.pointerUp(look, contact), 150));
+    expect(input.consumeLook()).toEqual([0, 0]);
+    expect(trigger).toHaveBeenCalledOnce();
+  });
+
   it('reloads on a stationary edge release without nudging the player', () => {
     const { input, reload, stick } = setup();
     const edge = { ...contact, clientX: 92 };
@@ -173,12 +219,13 @@ describe('MobileControls', () => {
       fireEvent.pointerMove(surface, contact);
       fireEvent.pointerUp(surface, contact);
 
-      fireEvent.pointerDown(surface, contact);
-      const move = createEvent.pointerMove(surface, contact);
-      const excursion = createEvent.pointerMove(surface, { ...contact, clientY: 61 });
+      fireEvent(surface, at(createEvent.pointerDown(surface, contact), 100));
+      fireEvent(surface, at(createEvent.pointerMove(surface, contact), 120));
+      const excursion = at(createEvent.pointerMove(surface, { ...contact, clientY: 61 }), 120);
+      const move = at(createEvent.pointerMove(surface, contact), 120);
       Object.defineProperty(move, 'getCoalescedEvents', { value: () => [excursion] });
       fireEvent(surface, move);
-      fireEvent.pointerUp(surface, contact);
+      fireEvent(surface, at(createEvent.pointerUp(surface, contact), 140));
       expect(trigger).not.toHaveBeenCalled();
       expect(reload).toHaveBeenCalledTimes(side === 'stick' ? 2 : 0);
     },

@@ -20,6 +20,8 @@ type Gesture = {
   surface: HTMLButtonElement;
   pointerId: number;
   started: number;
+  lastMove?: PointerEvent;
+  seenMoves: WeakSet<PointerEvent>;
   x: number;
   y: number;
   dragging: boolean;
@@ -109,17 +111,32 @@ function useThumbGesture(action: ThumbAction, input: TouchInputState) {
     gesture.dragging = true;
   };
 
-  const currentGesture = (event: ReactPointerEvent<HTMLButtonElement>) => {
+  const currentGesture = (event: PointerEvent) => {
     const gesture = active.current;
     return gesture &&
       event.pointerId === gesture.pointerId &&
-      event.nativeEvent.timeStamp >= gesture.started
+      event.timeStamp >= (gesture.lastMove?.timeStamp ?? gesture.started) &&
+      !gesture.seenMoves.has(event)
       ? gesture
       : null;
   };
 
+  const trackMove = (gesture: Gesture, event: PointerEvent) => {
+    gesture.seenMoves.add(event);
+    const last = gesture.lastMove;
+    if (
+      last?.timeStamp === event.timeStamp &&
+      last.clientX === event.clientX &&
+      last.clientY === event.clientY
+    ) {
+      return;
+    }
+    gesture.lastMove = event;
+    track(gesture, event);
+  };
+
   const finish = (event: ReactPointerEvent<HTMLButtonElement>) => {
-    const gesture = currentGesture(event);
+    const gesture = currentGesture(event.nativeEvent);
     if (!gesture) return;
     clear();
     if (event.type !== 'pointerup') return;
@@ -143,21 +160,25 @@ function useThumbGesture(action: ThumbAction, input: TouchInputState) {
         surface: event.currentTarget,
         pointerId: event.pointerId,
         started: event.nativeEvent.timeStamp,
+        seenMoves: new WeakSet(),
         x: event.clientX,
         y: event.clientY,
         dragging: false,
       };
     },
-    onPointerMove(event) {
-      const gesture = currentGesture(event);
+    onPointerMove({ nativeEvent }) {
+      const gesture = currentGesture(nativeEvent);
       if (!gesture) return;
+      const previous = gesture.lastMove;
       // A batched move can leave the tap radius and return before the next frame.
-      for (const sample of event.nativeEvent.getCoalescedEvents?.() ?? []) {
-        track(gesture, sample);
+      for (const sample of nativeEvent.getCoalescedEvents?.() ?? []) {
+        if (sample.timeStamp <= nativeEvent.timeStamp && currentGesture(sample)) {
+          trackMove(gesture, sample);
+        }
       }
-      track(gesture, event.nativeEvent);
-      if (action === 'reload' && gesture.dragging) {
-        updateMovement(gesture.surface, event.nativeEvent);
+      trackMove(gesture, nativeEvent);
+      if (action === 'reload' && gesture.dragging && gesture.lastMove !== previous) {
+        updateMovement(gesture.surface, nativeEvent);
       }
     },
     onPointerUp: finish,
