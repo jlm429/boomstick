@@ -8,6 +8,7 @@ import {
 } from './zombieAttackSlots';
 
 const player = { x: 10, z: -4 };
+const unobstructed = () => true;
 
 describe('zombie attack slots', () => {
   it('replaces the shared player-center path with nearest distinct ring targets', () => {
@@ -16,7 +17,9 @@ describe('zombie attack slots', () => {
       { id: 'farther-north', position: { x: 10, z: 6 } },
     ];
     const coordinator = new ZombieAttackSlotCoordinator();
-    const targets = zombies.map(({ id, position }) => coordinator.claim(id, position, player)!);
+    const targets = zombies.map(({ id, position }) =>
+      coordinator.claim(id, position, player, unobstructed)!,
+    );
 
     expect(targets.map(({ index }) => index)).toEqual([0, 1]);
     expect(new Set(targets.map(({ index }) => index))).toHaveProperty('size', 2);
@@ -25,9 +28,9 @@ describe('zombie attack slots', () => {
 
   it('preserves valid assignments while the player and zombies move', () => {
     const coordinator = new ZombieAttackSlotCoordinator();
-    const first = coordinator.claim('stable', { x: 10, z: 4 }, player)!;
+    const first = coordinator.claim('stable', { x: 10, z: 4 }, player, unobstructed)!;
     const movedPlayer = { x: 12, z: -6 };
-    const second = coordinator.claim('stable', { x: 2, z: -6 }, movedPlayer)!;
+    const second = coordinator.claim('stable', { x: 2, z: -6 }, movedPlayer, unobstructed)!;
 
     expect(second.index).toBe(first.index);
     expect(second.position.x - first.position.x).toBe(2);
@@ -37,7 +40,12 @@ describe('zombie attack slots', () => {
   it('keeps attack ownership exclusive and promotes overflow after release', () => {
     const coordinator = new ZombieAttackSlotCoordinator();
     const targets = Array.from({ length: ZOMBIE_ATTACK_SLOT_COUNT + 1 }, (_, index) =>
-      coordinator.claim(`zombie-${index}`, { x: 0, z: 8 + index }, { x: 0, z: 0 })!,
+      coordinator.claim(
+        `zombie-${index}`,
+        { x: 0, z: 8 + index },
+        { x: 0, z: 0 },
+        unobstructed,
+      )!,
     );
 
     expect(
@@ -54,6 +62,7 @@ describe('zombie attack slots', () => {
       `zombie-${ZOMBIE_ATTACK_SLOT_COUNT}`,
       { x: 0, z: 10 },
       { x: 0, z: 0 },
+      unobstructed,
     );
 
     expect(promoted).toMatchObject({ kind: 'attack', index: releasedSlot });
@@ -66,27 +75,30 @@ describe('zombie attack slots', () => {
 
   it('clears all ownership on reset', () => {
     const coordinator = new ZombieAttackSlotCoordinator();
-    const first = coordinator.claim('first', { x: 0, z: 8 }, { x: 0, z: 0 })!;
-    coordinator.claim('second', { x: 8, z: 0 }, { x: 0, z: 0 });
+    const first = coordinator.claim('first', { x: 0, z: 8 }, { x: 0, z: 0 }, unobstructed)!;
+    coordinator.claim('second', { x: 8, z: 0 }, { x: 0, z: 0 }, unobstructed);
 
     coordinator.reset();
     expect(coordinator.getAttackSlot('first')).toBeNull();
     expect(coordinator.getAttackSlot('second')).toBeNull();
-    expect(coordinator.claim('replacement', { x: 0, z: 8 }, { x: 0, z: 0 })!.index).toBe(
-      first.index,
-    );
+    expect(
+      coordinator.claim('replacement', { x: 0, z: 8 }, { x: 0, z: 0 }, unobstructed)!.index,
+    ).toBe(first.index);
   });
 });
 
 it('releases a blocked reservation, waits and then claims the newly open lane', () => {
   const slots = new ZombieAttackSlotCoordinator();
   const position = { x: 10, z: -2 };
-  expect(slots.claim('first', position, player)?.index).toBe(0);
+  expect(slots.claim('first', position, player, unobstructed)?.index).toBe(0);
   const waiting = slots.claim('first', position, player, (p) => p.z > player.z + 1);
   expect(waiting?.kind).toBe('waiting');
   expect(slots.getAttackSlot('first')).toBeNull();
-  expect(slots.claim('second', position, player)?.index).toBe(0);
+  expect(slots.claim('second', position, player, unobstructed)?.index).toBe(0);
   expect(slots.claim('first', position, player, () => false)).toBeNull();
   slots.release('second');
-  expect(slots.claim('first', position, player)).toMatchObject({ kind: 'attack', index: 0 });
+  expect(slots.claim('first', position, player, unobstructed)).toMatchObject({
+    kind: 'attack',
+    index: 0,
+  });
 });

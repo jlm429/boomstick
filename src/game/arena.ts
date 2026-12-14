@@ -19,6 +19,7 @@ export type ArenaLightFixture = Readonly<{
 
 export const ARENA_RENDER_CONFIG = {
   ambientLight: { color: '#e2d8c2', intensity: 0.65 },
+  sunPosition: [-16, 16, 8],
   background: '#cbd6da',
   fog: true,
   postprocessing: false,

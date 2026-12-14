@@ -184,7 +184,7 @@ export function ArenaVisuals() {
       <ambientLight {...ARENA_RENDER_CONFIG.ambientLight} />
       <hemisphereLight intensity={1.55} color="#c5e2ff" groundColor="#716454" />
       <directionalLight
-        position={[-16, 16, 8]}
+        position={ARENA_RENDER_CONFIG.sunPosition}
         intensity={2.85}
         color="#ffdfb6"
         castShadow

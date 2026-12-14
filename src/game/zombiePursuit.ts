@@ -20,6 +20,8 @@ type Probe = {
 
 const distance = (a: Point, b: Point) => Math.hypot(b.x - a.x, b.z - a.z);
 const playerClearance = ZOMBIE_COLLIDER_RADIUS + PLAYER_COLLIDER_RADIUS + 0.02;
+const zombieClearance = 2 * ZOMBIE_COLLIDER_RADIUS + 0.01;
+const contactTolerance = 1e-6;
 const cornerClearance = ZOMBIE_COLLIDER_RADIUS + 0.12;
 const turnSpeed = 7;
 const slotApproachDistance = 2.5;
@@ -44,7 +46,7 @@ function freeDistance(from: Point, to: Point, obstacle: Point, radius: number) {
   const x = obstacle.x - from.x;
   const z = obstacle.z - from.z;
   const ahead = (x * (to.x - from.x) + z * (to.z - from.z)) / length;
-  if (ahead <= 0 || ahead > length + radius) return length;
+  if (ahead <= contactTolerance || ahead > length + radius) return length;
   const chord = radius * radius - (x * x + z * z - ahead * ahead);
   return chord <= 0 ? length : Math.min(length, Math.max(0, ahead - Math.sqrt(chord)));
 }
@@ -135,12 +137,26 @@ export class ZombiePursuit {
     let length = freeDistance(from, to, player, playerClearance);
     for (const [id, position] of this.slots.positions) {
       if (id !== this.id)
-        length = Math.min(
-          length,
-          freeDistance(from, to, position, 2 * ZOMBIE_COLLIDER_RADIUS + 0.01),
-        );
+        length = Math.min(length, freeDistance(from, to, position, zombieClearance));
     }
     return length;
+  }
+
+  private steer(from: Point, to: Point, stride: number) {
+    const dx = to.x - from.x;
+    const dz = to.z - from.z;
+    for (const [id, position] of this.slots.positions) {
+      if (id === this.id) continue;
+      const x = position.x - from.x;
+      const z = position.z - from.z;
+      const separation = Math.hypot(x, z);
+      if (separation > zombieClearance + contactTolerance || dx * x + dz * z <= 0) continue;
+      const scale = Math.min(1, stride / Math.hypot(dx, dz));
+      const tangent = ((dz * x - dx * z) * scale) / (separation * separation);
+      const slide = { x: from.x - z * tangent, z: from.z + x * tangent };
+      return this.probe.canWalk(from, slide) ? slide : from;
+    }
+    return to;
   }
 
   private destination(from: Point, player: Point, mode: ZombieBehaviorMode) {
@@ -190,7 +206,10 @@ export class ZombiePursuit {
     delta: number,
   ) {
     this.slots.positions.set(this.id, from);
-    const to = this.destination(from, player, mode);
+    const destination = this.destination(from, player, mode);
+    // At high refresh rates several render frames can share one physics step.
+    const horizon = Math.max(delta, 1 / 30);
+    const to = mode === 'chase' ? this.steer(from, destination, speed * horizon) : destination;
     const length = distance(from, to);
     const movement = { x: to.x - from.x, z: to.z - from.z };
     const facing = selectZombieFacingDirection(
@@ -201,10 +220,9 @@ export class ZombiePursuit {
     const angle = facing.x || facing.z ? Math.atan2(facing.x, facing.z) : yaw;
     const turn = Math.atan2(Math.sin(angle - yaw), Math.cos(angle - yaw));
     yaw += Math.sign(turn) * Math.min(Math.abs(turn), turnSpeed * delta);
-    // At high refresh rates several render frames can share one physics step.
     const velocityScale =
       mode === 'chase' && length > 0
-        ? (Math.min(speed, this.lane(from, to, player) / Math.max(delta, 1 / 30)) *
+        ? (Math.min(speed, this.lane(from, to, player) / horizon) *
             Math.max(0, Math.cos(angle - yaw))) /
           length
         : 0;

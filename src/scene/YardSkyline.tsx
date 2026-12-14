@@ -8,12 +8,13 @@ import {
   type BufferGeometry,
 } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { ARENA_RENDER_CONFIG } from '../game/arena';
 
 // One distant, fogged draw. Bake the sun-facing sides so the skyline needs no
 // lights, shadow pass, physics bodies or shot surfaces.
 function skylineGeometry() {
   const parts: BufferGeometry[] = [];
-  const sun = new Vector3(-16, 16, 8).normalize();
+  const sun = new Vector3(...ARENA_RENDER_CONFIG.sunPosition).normalize();
   const normal = new Vector3();
   const steel = '#435565';
   const chalk = '#a2afb3';

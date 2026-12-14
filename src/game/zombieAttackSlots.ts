@@ -39,7 +39,7 @@ export class ZombieAttackSlotCoordinator {
     zombieId: string,
     zombiePosition: ZombieAttackSlotPoint,
     playerPosition: ZombieAttackSlotPoint,
-    reachable: (point: ZombieAttackSlotPoint) => boolean = () => true,
+    reachable: (point: ZombieAttackSlotPoint) => boolean,
   ): ZombieAttackSlotTarget | null {
     // Always try the inner ring first so a waiting actor can take a new opening.
     for (const kind of ['attack', 'waiting'] as const) {
