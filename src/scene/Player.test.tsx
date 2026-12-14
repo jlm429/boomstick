@@ -1,9 +1,11 @@
-import { render } from '@testing-library/react';
+import { createEvent, fireEvent, render, screen } from '@testing-library/react';
 import { StrictMode, useImperativeHandle, type PropsWithChildren, type Ref } from 'react';
 import { Euler, PerspectiveCamera, Vector3 } from 'three';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { consumeTouchLookOrientation, createTouchInputState } from '../game/input';
 import { MOVE_SPEED } from '../game/constants';
+import { INITIAL_WEAPON_STATE } from '../game/shooting';
+import { MobileControls } from '../ui/MobileControls';
 import { Player } from './Player';
 import { applyCameraAim } from './shotDirection';
 
@@ -63,6 +65,62 @@ describe('Player input readiness', () => {
         true,
       );
     }
+  });
+
+  it('keeps both thumbs through slow frames but cancels them when play stops', () => {
+    const input = createTouchInputState();
+    const fire = vi.fn();
+    const reload = vi.fn();
+    input.subscribeAction('fire', fire);
+    input.subscribeAction('reload', reload);
+    const view = (active: boolean) => (
+      <>
+        <Player active={active} invertY={false} lifeState="alive" touchInput={input} />
+        <MobileControls input={input} weaponState={INITIAL_WEAPON_STATE} onPause={vi.fn()} />
+      </>
+    );
+    const { rerender } = render(view(true));
+    const stick = screen.getByTestId('mobile-movement');
+    const aim = screen.getByTestId('mobile-look-zone');
+    vi.spyOn(stick, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 100, 100));
+    const left = { pointerId: 1, button: 0, clientX: 50, clientY: 50 };
+    const right = { ...left, pointerId: 2 };
+    const step = (delta: number) => frame({ clock: { elapsedTime: 0 } }, delta);
+
+    fireEvent.pointerDown(stick, left);
+    fireEvent.pointerMove(stick, { ...left, clientX: 84 });
+    const down = createEvent.pointerDown(aim, right);
+    fireEvent(aim, down);
+    input.requestJump();
+    step(0.12);
+    expect(body.setLinvel).toHaveBeenLastCalledWith({ x: 0, y: 0, z: 0 }, true);
+    expect(input.hasJumpRequest()).toBe(false);
+    expect(input.movement()).toEqual([0, 0]);
+    const up = createEvent.pointerUp(aim, right);
+    Object.defineProperty(up, 'timeStamp', { value: down.timeStamp + 150 });
+    fireEvent(aim, up);
+    expect(fire).toHaveBeenCalledOnce();
+
+    fireEvent.pointerMove(stick, { ...left, clientX: 16 });
+    step(1 / 60);
+    expect(body.setLinvel).toHaveBeenLastCalledWith({ x: -MOVE_SPEED, y: 0, z: 0 }, true);
+    fireEvent.pointerDown(aim, right);
+    fireEvent.pointerMove(aim, { ...right, clientX: 65 });
+    step(0.12);
+    fireEvent.pointerMove(aim, { ...right, clientX: 66 });
+    expect(input.consumeLook()).toEqual([1, 0]);
+    fireEvent.pointerUp(aim, { ...right, clientX: 66 });
+    fireEvent.pointerUp(stick, left);
+    expect(reload).toHaveBeenCalledOnce();
+
+    fireEvent.pointerDown(stick, left);
+    fireEvent.pointerDown(aim, right);
+    rerender(view(false));
+    rerender(view(true));
+    fireEvent.pointerUp(stick, left);
+    fireEvent.pointerUp(aim, right);
+    expect(reload).toHaveBeenCalledOnce();
+    expect(fire).toHaveBeenCalledOnce();
   });
 
   it('flushes pending drag once before shooting and keeps repeated releases centered', () => {

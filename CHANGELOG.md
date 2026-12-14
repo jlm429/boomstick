@@ -4,7 +4,7 @@ All notable changes are documented here.
 
 ## Unreleased
 
-- Combined mobile controls on two pads. Drag on the right to aim and tap there to fire at the fixed crosshair. Drag the left stick to control movement speed and tap it to reload.
+- Combined [mobile controls](docs/controls.md#coarse-touch) on two pads. Releasing the movement stick now starts a reload, and you can move and aim while it finishes.
 
 - Added a sunlit industrial skyline, numbered concrete bays and worn lane markings. All four targets are visible from spawn and clear away when pursuit begins.
 - Zombies round cover, follow players into corners and yield to each other. Their gait now follows actual movement.
