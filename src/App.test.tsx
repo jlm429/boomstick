@@ -343,9 +343,12 @@ describe('App navigation', () => {
     const canvas = screen.getByTestId('game-viewport');
     const gameShell = canvas.closest('main');
     expect(
-      screen.getByText('Drag on the right to aim. Release Fire to shoot at the crosshair.'),
+      screen.getByText(
+        'Drag on the right to aim. Lift and tap there to fire at the crosshair.',
+      ),
     ).toBeInTheDocument();
-    expect(screen.getByText('Fire')).toBeInTheDocument();
+    expect(screen.getByText('Tap right side')).toBeInTheDocument();
+    expect(screen.getByText('Tap stick')).toBeInTheDocument();
     expect(gameShell).toHaveClass('has-touch-controls');
     expect(gameShell).not.toHaveClass('touch-gameplay-active');
 
@@ -393,6 +396,7 @@ describe('App navigation', () => {
     fireEvent.click(screen.getByTestId('start-zombie'));
     fireEvent.click(screen.getByTestId('damage-player'));
     fireEvent.click(screen.getByTestId('empty-weapon'));
+    expect(screen.getByText('Tap stick to reload')).toBeInTheDocument();
     fireEvent.pointerDown(look, { button: 0, clientX: 240, clientY: 120, pointerId: 7 });
     fireEvent.pointerCancel(look, { clientX: 240, clientY: 120, pointerId: 7 });
     fireEvent(window, new Event('resize'));

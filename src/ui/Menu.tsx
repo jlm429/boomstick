@@ -1,5 +1,6 @@
 import { type ReactNode } from 'react';
 import landingPageArtwork from '../../docs/images/new_landing_page.png';
+import { TOUCH_CONTROLS } from './touchControls';
 
 export function Frame({ children }: { children: ReactNode }) {
   return (
@@ -52,14 +53,7 @@ export function Controls({
   onBack: () => void;
 }) {
   const controls = touchControls
-    ? [
-        ['Left stick', 'Move'],
-        ['Right drag', 'Aim'],
-        ['Fire', 'Shoot at center'],
-        ['Reload', 'Reload'],
-        ['Jump', 'Jump'],
-        ['Pause', 'Pause'],
-      ]
+    ? TOUCH_CONTROLS
     : [
         ['WASD', 'Move'],
         ['Mouse', 'Look'],

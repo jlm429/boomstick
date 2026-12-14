@@ -9,6 +9,7 @@ import {
 } from '../game/playerHealth';
 import { MAGAZINE_CAPACITY, type WeaponState } from '../game/shooting';
 import { ARENA_TARGETS } from '../game/targets';
+import { TOUCH_CONTROLS } from './touchControls';
 
 export function HealthModule({
   damageRevision,
@@ -77,7 +78,7 @@ export function GameHud({
         </span>
         {weaponState.ammunition === 0 && !weaponState.isReloading && (
           <span key={emptyFirePulse} className="hud-reload-reminder">
-            {touchControls ? 'Tap Reload' : 'R to Reload'}
+            {touchControls ? 'Tap stick to reload' : 'R to Reload'}
           </span>
         )}
         <span className="hud-hint">
@@ -191,14 +192,7 @@ export function EntryPrompt({
   onEnter: () => void;
 }) {
   const controls = touchControls
-    ? [
-        ['Left stick', 'Move'],
-        ['Right drag', 'Aim'],
-        ['Fire', 'Shoot at center'],
-        ['Jump', 'Jump'],
-        ['Reload', 'Reload'],
-        ['Pause', 'Pause'],
-      ]
+    ? TOUCH_CONTROLS
     : [
         ['WASD', 'Move'],
         ['Mouse', 'Look'],
@@ -212,7 +206,7 @@ export function EntryPrompt({
       <p id="entry-title">Enter Arena</p>
       <span className="entry-instruction">
         {touchControls
-          ? 'Drag on the right to aim. Release Fire to shoot at the crosshair.'
+          ? 'Drag on the right to aim. Lift and tap there to fire at the crosshair.'
           : 'Click to capture the mouse and begin.'}
       </span>
       <button className="button button-primary" onClick={onEnter}>

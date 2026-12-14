@@ -27,9 +27,19 @@ all five corpses are removed, hidden completion HUD, and full encounter restorat
 Restart Training, and Retry. Also verify pause and menu return. On a coarse touch device, also
 verify entry without pointer lock; the simultaneous and rejected touch gesture cases in
 [Controls](controls.md); held input clearing on pause, tab return, restart, and menu return; no
-overlap between the HUD and controls; a fixed crosshair, proportional movement, drag-only aim,
-and centered Fire releases with cooldown, empty and reload feedback; and usable portrait, landscape, and safe-area layouts. Repeat
+overlap between the HUD and controls; a fixed crosshair, proportional stick movement,
+relative aim, quick taps to fire and reload, cooldown and empty feedback; and usable portrait, landscape, and safe-area layouts. Repeat
 the desktop pointer-lock, keyboard, and mouse checks with touch emulation disabled.
+
+Check touch hit areas in a browser at 320 × 568 CSS pixels with an 18px root font. Fire once,
+then tap (120, 508) near the right edge of Move. The magazine should refill without a jump.
+Check the center and inside edges of Move, Jump and Aim with `document.elementFromPoint`.
+They should resolve to the movement button, Jump button and right-side look zone respectively.
+Empty the magazine during training and tap Aim again. Check that the full reload reminder
+stays inside the safe area throughout the pulse and clear of the training objective and count.
+Repeat these checks in compact landscape with safe-area insets. For the reload tap, choose
+a point just inside the right edge of Move in the landscape layout.
+
 Compare shooting, reload, empty-trigger, impact, and bite effects in Chrome, Firefox, and Safari.
 Check the audio recovery behavior in [Controls](controls.md) after both window blur/focus and tab
 hide/show during active touch play, including a gesture retry when automatic resume is blocked.
