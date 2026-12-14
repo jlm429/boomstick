@@ -222,7 +222,8 @@ export function Player({
     if (!activeRef.current) return;
     if (!Number.isFinite(delta) || delta > MAX_FRAME_DELTA) {
       clearPressedKeys(pressed.current);
-      touchInput.clear();
+      // Drop stale movement and jump input while the pads keep their active pointers.
+      touchInput.clearFrameInput();
       const velocity = rigidBody.linvel();
       rigidBody.setLinvel(
         { x: 0, y: Number.isFinite(velocity.y) ? velocity.y : 0, z: 0 },
