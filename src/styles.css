@@ -1016,6 +1016,9 @@ h2 {
   .about-panel {
     justify-self: stretch;
   }
+  #controls-title {
+    font-size: min(3.6rem, 13vw);
+  }
   .hud {
     padding: 0.8rem;
   }
