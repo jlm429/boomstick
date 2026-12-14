@@ -72,16 +72,17 @@ requires another gesture, a gameplay tap, click, or key press retries activation
 
 Shots play an impact sound when their nearest pellet collisions hit arena walls, obstacles, or
 targets. Each target's visible meter updates as hits reduce its health. Pellet damage scales smoothly
-with distance from the shot origin and accuracy on the target face. A depleted target remains visible,
-dims, and no longer reacts to hits. The HUD prompts you to shoot all targets to begin zombie
-practice and shows how many you have cleared. Clearing the last target starts a 3, 2, 1 countdown.
+with distance from the shot origin and accuracy on the target face. A depleted board dims and lets
+shots pass through, but still blocks movement. The HUD prompts you to shoot all targets to begin
+zombie practice and shows how many you have cleared. Clearing the last one starts a 3, 2, 1 countdown.
 If the renderer still needs time after the countdown, the HUD shows **Preparing zombie encounter…**
-for up to two more seconds of active play. When the encounter starts, the boards and stands clear away with their colliders.
-Five zombies appear together from behind existing arena structures.
-The zombies pursue at subtly varied, lifetime-stable speeds with staggered run cycles. They route around cover,
-yield to nearby zombies and take available attack positions. Each attacks when it faces the player
-within the 0.80-unit bite range and has a clear line of sight. It resumes pursuit if the player
-moves out of reach or behind cover. A valid bite lands after a 240-millisecond windup, deals 5
+for up to two more seconds of active play. When the encounter starts, the boards and stands
+disappear, leaving their lanes open. Five zombies emerge together from behind arena structures.
+
+Zombies follow you around cover and into corners at subtly varied speeds with staggered run cycles.
+They yield to one another and stop running while they wait for an opening. Each attacks when it
+faces the player within the 0.80-unit bite range and has a clear line of sight. It resumes pursuit
+if you leave bite range or break sight. A valid bite lands after a 240-millisecond windup, deals 5
 damage, produces a brief subtle red burst, and begins a 1.25-second cooldown. Leaving range or the
 zombie's facing cone, breaking line of sight, or ending active play cancels a pending hit. Each
 zombie independently reacts to shotgun hits and stops moving and colliding when killed. Arena
