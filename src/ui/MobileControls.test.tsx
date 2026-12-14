@@ -20,7 +20,10 @@ function mockBounds(element: HTMLElement) {
 }
 
 describe('MobileControls', () => {
-  afterEach(() => vi.restoreAllMocks());
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+  });
 
   function setup() {
     const input = createTouchInputState();
@@ -56,14 +59,17 @@ describe('MobileControls', () => {
   });
 
   it('only fires on an owned release inside the circle, allowing drift and long holds', () => {
+    vi.useFakeTimers();
     const { fire, trigger, input } = setup();
     fireEvent.pointerDown(fire, contact);
     expect(fire).toHaveAttribute('data-pressed', 'true');
     fireEvent.pointerDown(fire, { ...contact, pointerId: 2 });
     fireEvent.pointerUp(fire, { ...contact, pointerId: 2 });
     fireEvent.pointerMove(fire, { ...contact, clientX: 85 });
+    vi.advanceTimersByTime(500);
     expect(trigger).not.toHaveBeenCalled();
     fireEvent.pointerUp(fire, { ...contact, clientX: 85 });
+    expect(trigger).toHaveBeenCalledOnce();
     fireEvent.pointerUp(fire, contact);
     fireEvent.click(fire, { detail: 1 });
     expect(fire).toHaveAttribute('data-pressed', 'false');

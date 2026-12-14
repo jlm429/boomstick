@@ -796,19 +796,6 @@ h2 {
   left: 38%;
   pointer-events: auto;
 }
-.mobile-look-zone::before {
-  content: '‹  AIM  ›';
-  position: absolute;
-  top: 32%;
-  right: max(1rem, env(safe-area-inset-right));
-  color: #fff1d4;
-  background: #101312b3;
-  border-radius: 1rem;
-  padding: 0.25rem 0.6rem;
-  font-size: 0.65rem;
-  font-weight: 800;
-  letter-spacing: 0.12em;
-}
 .mobile-movement {
   --movement-size: clamp(6.5rem, 25vmin, 8.5rem);
   position: fixed;
