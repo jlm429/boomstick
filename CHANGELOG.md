@@ -4,7 +4,7 @@ All notable changes are documented here.
 
 ## Unreleased
 
-- Added proportional touch movement, drag aiming and a centered crosshair. A dedicated Fire button shows when the next shot is ready.
+- Replaced tap-to-shoot on mobile with a fixed crosshair and a separate Fire button that shows shot readiness. Movement speed now follows how far you push the stick.
 
 - Added a sunlit industrial skyline, numbered concrete bays and worn lane markings. All four targets are visible from spawn and clear away when pursuit begins.
 - Zombies round cover, follow players into corners and yield to each other. Their gait now follows actual movement.
