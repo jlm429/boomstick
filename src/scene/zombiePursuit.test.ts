@@ -155,16 +155,18 @@ it.each([
   { x: 4, z: 0 },
   { x: -4, z: 0 },
   { x: 3, z: 3 },
-])('lets both close neighbors converge on the player at $x, $z', (goal) => {
+])('lets both grounded neighbors converge on the player at $x, $z', (goal) => {
   const rotation = Math.atan2(goal.x, goal.z);
-  const pair = [-0.383, 0.383].map((offset, index) => ({
-    ...TRAINING_ZOMBIE_SPAWNS[index],
-    position: [offset * Math.cos(rotation), 0.03, -offset * Math.sin(rotation)] as const,
-    rotation,
-  }));
-  const result = simulate(goal, pair, 4);
-  expect(Math.max(...result.bites)).toBeLessThan(4);
-  expect(result.drift).toBeLessThan(0.05);
+  for (const offset of [0.383, 0.38501]) {
+    const pair = [-offset, offset].map((x, index) => ({
+      ...TRAINING_ZOMBIE_SPAWNS[index],
+      position: [x * Math.cos(rotation), 0, -x * Math.sin(rotation)] as const,
+      rotation,
+    }));
+    const result = simulate(goal, pair, 4);
+    expect(Math.max(...result.bites), `offset ${offset}`).toBeLessThan(4);
+    expect(result.drift).toBeLessThan(0.05);
+  }
 });
 
 it('does not drive a stationary player across the yard', () => {

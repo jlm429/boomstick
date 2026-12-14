@@ -145,14 +145,15 @@ export class ZombiePursuit {
   private steer(from: Point, to: Point, stride: number) {
     const dx = to.x - from.x;
     const dz = to.z - from.z;
+    const length = distance(from, to);
+    const travel = Math.min(stride, length);
     for (const [id, position] of this.slots.positions) {
-      if (id === this.id) continue;
+      if (id === this.id || freeDistance(from, to, position, zombieClearance) >= travel)
+        continue;
       const x = position.x - from.x;
       const z = position.z - from.z;
-      const separation = Math.hypot(x, z);
-      if (separation > zombieClearance + contactTolerance || dx * x + dz * z <= 0) continue;
-      const scale = Math.min(1, stride / Math.hypot(dx, dz));
-      const tangent = ((dz * x - dx * z) * scale) / (separation * separation);
+      const scale = travel / length;
+      const tangent = ((dz * x - dx * z) * scale) / (x * x + z * z);
       const slide = { x: from.x - z * tangent, z: from.z + x * tangent };
       return this.probe.canWalk(from, slide) ? slide : from;
     }
