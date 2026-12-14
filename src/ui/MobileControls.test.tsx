@@ -77,6 +77,31 @@ describe('MobileControls', () => {
     expect(input.consumeLook()).toEqual([0, 0]);
   });
 
+  it.each(['Enter', 'NumpadEnter'])('cancels only repeated %s activation on Fire', (code) => {
+    const { fire, trigger } = setup();
+    const enter = { key: 'Enter', code };
+    expect(fireEvent.keyDown(fire, enter)).toBe(true);
+    expect(trigger).not.toHaveBeenCalled();
+    fireEvent.click(fire, { detail: 0 });
+    expect(trigger).toHaveBeenCalledOnce();
+    expect(fireEvent.keyDown(fire, { ...enter, repeat: true })).toBe(false);
+    expect(trigger).toHaveBeenCalledOnce();
+  });
+
+  it('preserves assistive activation and normal Space behavior on Fire', () => {
+    const { fire, trigger } = setup();
+    fireEvent.click(fire, { detail: 0 });
+    expect(trigger).toHaveBeenCalledOnce();
+
+    const space = { key: ' ', code: 'Space' };
+    expect(fireEvent.keyDown(fire, space)).toBe(true);
+    expect(fireEvent.keyDown(fire, { ...space, repeat: true })).toBe(true);
+    expect(fireEvent.keyUp(fire, space)).toBe(true);
+    expect(trigger).toHaveBeenCalledOnce();
+    fireEvent.click(fire, { detail: 0 });
+    expect(trigger).toHaveBeenCalledTimes(2);
+  });
+
   it('rejects slides in, releases outside, cancellation, lost capture, blur and pause', () => {
     const { fire, trigger, look } = setup();
     fireEvent.pointerDown(look, contact);

@@ -255,6 +255,9 @@ export function MobileControls({
           onPointerUp={endFire}
           onPointerCancel={endFire}
           onLostPointerCapture={endFire}
+          onKeyDown={(event) => {
+            if (event.key === 'Enter' && event.repeat) event.preventDefault();
+          }}
           onClick={(event) => {
             // Keyboard and assistive activation have no associated pointer press.
             if (
