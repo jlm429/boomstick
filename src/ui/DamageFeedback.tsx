@@ -13,6 +13,13 @@ export function DamageFeedback({ health }: { health: number }) {
     const pulse = (side: string, strength: number) => {
       if (strength <= 0) return;
       const layer = root.querySelector<HTMLElement>(`[data-hit="${side}"]`)!;
+      if (
+        !layer.style.opacity &&
+        strength < 1 &&
+        Number(getComputedStyle(layer).opacity) > strength
+      ) {
+        return;
+      }
       window.clearTimeout(timers.get(layer));
       layer.style.opacity = String(Math.max(Number(layer.style.opacity), strength));
       timers.set(

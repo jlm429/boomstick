@@ -586,6 +586,31 @@ describe('App navigation', () => {
     expect(document.querySelector('.health-border')).toHaveStyle({ opacity: 0 });
   });
 
+  it('lets a stronger side cue keep fading through a nearly frontal hit', () => {
+    vi.useFakeTimers();
+    const { container } = render(
+      <>
+        <style>{'[data-hit] { opacity: 0 }'}</style>
+        <App />
+      </>,
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Enter Arena' }));
+    act(() => setPointerLockElement(screen.getByTestId('game-viewport')));
+    const hit = useAppStore.getState().applyDamage;
+    const right = container.querySelector('[data-hit="right"]');
+    act(() => hit(5, { front: 0.475, right: 0.88 }));
+    expect(right).toHaveStyle({ opacity: 0.88 });
+    act(() => vi.advanceTimersByTime(170));
+    expect(right).not.toHaveAttribute('style');
+    const fade = container.querySelector('style')!;
+    fade.textContent = '[data-hit="right"] { opacity: 0.82 }';
+    act(() => hit(5, { front: 1, right: 0.02 }));
+    expect(right).toHaveStyle({ opacity: 0.82 });
+    expect(container.querySelector('[data-hit="front"]')).toHaveStyle({ opacity: 1 });
+    act(() => hit(5, { front: 0, right: 1 }));
+    expect(right).toHaveStyle({ opacity: 1 });
+  });
+
   it('shows critical health only at five or lower and clears it on restart', () => {
     render(<App />);
     fireEvent.click(screen.getByRole('button', { name: 'Enter Arena' }));
