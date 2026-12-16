@@ -28,7 +28,7 @@ Restart Training, and Retry. Also verify pause and menu return. On a coarse touc
 verify entry without pointer lock; the simultaneous and rejected touch gesture cases in
 [Controls](controls.md); held input clearing on pause, tab return, restart, and menu return; no
 overlap between the HUD and controls; a fixed crosshair, proportional stick movement,
-relative aim, tap to fire, cooldown and empty feedback, and usable portrait, landscape, and
+relative aim, lift or tap to fire, cooldown and empty feedback, and usable portrait, landscape, and
 safe-area layouts. Repeat the desktop pointer-lock, keyboard, and mouse checks with touch
 emulation disabled.
 
@@ -36,7 +36,9 @@ Check touch hit areas in a browser at 320 × 568 CSS pixels with an 18px root fo
 then tap (120, 508) near the right edge of Move. The magazine should refill without a jump.
 Fire while moving, then lift the left thumb. Check that movement stops and reload starts
 without another tap. Touch near the same edge and drag 5 pixels to resume during reload.
-Hold and drag across the Aim labels with and without movement. Synthetic input can verify
+Hold and drag across the Aim labels with and without movement. Check that holding never fires,
+lifting fires once at the final crosshair, and a quick tap still works. Retouch immediately
+and turn during cooldown. An early release should never queue a shot. Synthetic input can verify
 that only the aiming surface and its labels cancel `touchstart`. It cannot establish whether
 a phone shows a native magnifier, selection or callout. On a physical phone, check for those
 separately from page zoom and changes to the rendered game view.

@@ -9,8 +9,7 @@ import {
 import type { TouchInputState } from '../game/input';
 import type { WeaponState } from '../game/shooting';
 
-const TAP_MAX_MS = 220;
-const TAP_RADIUS_PX = 10;
+const AIM_JITTER_PX = 10;
 // Filter small shifts on an off-center tap without requiring a full aim drag to move.
 const STICK_JITTER_PX = 3;
 
@@ -98,12 +97,12 @@ function useThumbGesture(action: ThumbAction, input: TouchInputState) {
     const dx = event.clientX - gesture.x;
     const dy = event.clientY - gesture.y;
     const distance = Math.hypot(dx, dy);
-    const threshold = action === 'trigger' ? TAP_RADIUS_PX : STICK_JITTER_PX;
+    const threshold = action === 'trigger' ? AIM_JITTER_PX : STICK_JITTER_PX;
     if (!gesture.dragging && distance <= threshold) return;
 
     if (action === 'trigger') {
       // Absorb tap jitter once, then preserve even single-pixel corrections.
-      const scale = gesture.dragging ? 1 : 1 - TAP_RADIUS_PX / distance;
+      const scale = gesture.dragging ? 1 : 1 - AIM_JITTER_PX / distance;
       input.addLook(dx * scale, dy * scale);
       gesture.x = event.clientX;
       gesture.y = event.clientY;
@@ -140,14 +139,8 @@ function useThumbGesture(action: ThumbAction, input: TouchInputState) {
     if (!gesture) return;
     clear();
     if (event.type !== 'pointerup') return;
-    if (action === 'reload') {
-      input.requestAction('reload');
-      return;
-    }
-    track(gesture, event.nativeEvent);
-    if (!gesture.dragging && event.nativeEvent.timeStamp - gesture.started <= TAP_MAX_MS) {
-      input.requestAction('trigger');
-    }
+    if (action === 'trigger') track(gesture, event.nativeEvent);
+    input.requestAction(action);
   };
 
   const handlers: ButtonHTMLAttributes<HTMLButtonElement> = {
@@ -171,7 +164,7 @@ function useThumbGesture(action: ThumbAction, input: TouchInputState) {
       const gesture = currentGesture(nativeEvent);
       if (!gesture) return;
       const previous = gesture.lastMove;
-      // A batched move can leave the tap radius and return before the next frame.
+      // A batched move can cross the jitter threshold and return before the next frame.
       for (const sample of nativeEvent.getCoalescedEvents?.() ?? []) {
         if (sample.timeStamp <= nativeEvent.timeStamp && currentGesture(sample)) {
           trackMove(gesture, sample);
@@ -258,7 +251,7 @@ export function MobileControls({
         ref={aim}
         type="button"
         className="mobile-look-zone"
-        aria-label="Drag to aim, tap to fire"
+        aria-label="Drag to aim, release or tap to fire"
         aria-description={status}
         data-status={status}
         data-testid="mobile-look-zone"
@@ -267,7 +260,7 @@ export function MobileControls({
         <span className="mobile-pad mobile-aim" aria-hidden>
           <span>Aim</span>
           <span className="mobile-status">{status}</span>
-          <span className="mobile-tap">Tap to fire</span>
+          <span className="mobile-tap">Lift to fire</span>
         </span>
       </button>
       <button

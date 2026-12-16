@@ -110,6 +110,7 @@ describe('Player input readiness', () => {
     fireEvent.pointerMove(aim, { ...right, clientX: 66 });
     expect(input.consumeLook()).toEqual([1, 0]);
     fireEvent.pointerUp(aim, { ...right, clientX: 66 });
+    expect(fire).toHaveBeenCalledTimes(2);
     fireEvent.pointerUp(stick, left);
     expect(reload).toHaveBeenCalledOnce();
 
@@ -120,7 +121,7 @@ describe('Player input readiness', () => {
     fireEvent.pointerUp(stick, left);
     fireEvent.pointerUp(aim, right);
     expect(reload).toHaveBeenCalledOnce();
-    expect(fire).toHaveBeenCalledOnce();
+    expect(fire).toHaveBeenCalledTimes(2);
   });
 
   it('flushes pending drag once before shooting and keeps repeated releases centered', () => {

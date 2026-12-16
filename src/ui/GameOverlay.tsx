@@ -206,7 +206,7 @@ export function EntryPrompt({
       <p id="entry-title">Enter Arena</p>
       <span className="entry-instruction">
         {touchControls
-          ? 'Drag on the right to aim. Lift and tap there to fire at the crosshair.'
+          ? 'Drag on the right to aim. Lift or tap to fire at the crosshair.'
           : 'Click to capture the mouse and begin.'}
       </span>
       <button className="button button-primary" onClick={onEnter}>

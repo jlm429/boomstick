@@ -41,7 +41,7 @@ describe('MobileControls', () => {
     const stick = screen.getByRole('button', {
       name: /drag to move, release or tap to reload/i,
     });
-    const look = screen.getByRole('button', { name: /drag to aim, tap to fire/i });
+    const look = screen.getByRole('button', { name: /drag to aim, release or tap to fire/i });
     mockBounds(stick);
     return { ...view, props, input, trigger, reload, stick, look };
   }
@@ -49,15 +49,13 @@ describe('MobileControls', () => {
   const contact = { button: 0, clientX: 50, clientY: 50, pointerId: 1, pointerType: 'touch' };
   const second = { ...contact, pointerId: 2 };
 
-  it('fires only on quick, stationary aim taps', () => {
+  it('fires once on release after a quick tap or long hold without turning through jitter', () => {
     const { input, trigger, reload, look } = setup();
     const edge = { ...contact, clientX: 92 };
-    for (const [ms, dx, dy, accepted] of [
-      [60, 9, 0, true],
-      [220, 6, 8, true],
-      [221, 0, 0, false],
-      [700, 0, 0, false],
-      [80, 0, 10.1, false],
+    for (const [ms, dx, dy] of [
+      [60, 9, 0],
+      [220, 6, 8],
+      [700, 0, 0],
     ] as const) {
       trigger.mockClear();
       const down = at(createEvent.pointerDown(look, edge), 100);
@@ -80,8 +78,8 @@ describe('MobileControls', () => {
       fireEvent.click(look, { detail: 1 });
       fireEvent(look, new PointerEvent('click', { bubbles: true, pointerType: 'touch' }));
       expect(look).not.toHaveAttribute('data-pressed');
-      expect(trigger).toHaveBeenCalledTimes(accepted ? 1 : 0);
-      if (accepted) expect(input.consumeLook()).toEqual([0, 0]);
+      expect(trigger).toHaveBeenCalledTimes(1);
+      expect(input.consumeLook()).toEqual([0, 0]);
     }
     expect(reload).not.toHaveBeenCalled();
   });
@@ -193,6 +191,20 @@ describe('MobileControls', () => {
     expect(reload).toHaveBeenCalledOnce();
   });
 
+  it('keeps an aim drag through a slow frame and ignores a stale release', () => {
+    const { input, look, trigger } = setup();
+    const moved = { ...contact, clientX: 80 };
+    fireEvent(look, at(createEvent.pointerDown(look, contact), 100));
+    fireEvent(look, at(createEvent.pointerMove(look, moved), 140));
+    expect(input.consumeLook()[0]).toBeCloseTo(20);
+    input.clearFrameInput();
+    fireEvent(look, at(createEvent.pointerUp(look, contact), 130));
+    expect(trigger).not.toHaveBeenCalled();
+    fireEvent(look, at(createEvent.pointerUp(look, { ...moved, clientX: 85 }), 800));
+    expect(input.consumeLook()).toEqual([5, 0]);
+    expect(trigger).toHaveBeenCalledOnce();
+  });
+
   it('ignores stale batched aim excursions and finishes a current tap', () => {
     const { input, look, trigger } = setup();
     fireEvent(look, at(createEvent.pointerDown(look, contact), 100));
@@ -230,7 +242,7 @@ describe('MobileControls', () => {
     expect(fireEvent.touchStart(look)).toBe(true);
   });
 
-  it('absorbs initial slack once and delivers fine corrections and final motion before a retap', () => {
+  it('absorbs initial slack once and delivers fine corrections and final motion before firing on lift', () => {
     const { input, trigger, look } = setup();
     fireEvent.pointerDown(look, contact);
     fireEvent.pointerMove(look, { ...contact, clientX: 61 });
@@ -238,12 +250,13 @@ describe('MobileControls', () => {
     fireEvent.pointerMove(look, { ...contact, clientX: 60 });
     expect(input.consumeLook()).toEqual([-1, 0]);
     const end = { ...contact, clientX: 264 };
+    trigger.mockImplementationOnce(() => expect(input.consumeLook()).toEqual([204, 0]));
     fireEvent.pointerUp(look, end);
-    expect(trigger).not.toHaveBeenCalled();
-    trigger.mockImplementation(() => expect(input.consumeLook()).toEqual([204, 0]));
+    expect(trigger).toHaveBeenCalledOnce();
     fireEvent.pointerDown(look, end);
     fireEvent.pointerUp(look, { ...end, clientX: 255 });
-    expect(trigger).toHaveBeenCalledOnce();
+    expect(trigger).toHaveBeenCalledTimes(2);
+    expect(input.consumeLook()).toEqual([0, 0]);
   });
 
   it.each(['look', 'stick'] as const)(
@@ -263,7 +276,7 @@ describe('MobileControls', () => {
       Object.defineProperty(move, 'getCoalescedEvents', { value: () => [excursion] });
       fireEvent(surface, move);
       fireEvent(surface, at(createEvent.pointerUp(surface, contact), 140));
-      expect(trigger).not.toHaveBeenCalled();
+      expect(trigger).toHaveBeenCalledTimes(side === 'look' ? 2 : 0);
       expect(reload).toHaveBeenCalledTimes(side === 'stick' ? 2 : 0);
     },
   );
@@ -333,6 +346,7 @@ describe('MobileControls', () => {
       fireEvent.pointerDown(look, contact);
       fireEvent.pointerDown(stick, second);
       fireEvent.pointerMove(stick, { ...second, clientX: 84 });
+      fireEvent.pointerMove(look, { ...contact, clientX: 85 });
       cancel();
       fireEvent.pointerMove(stick, { ...second, clientX: 84 });
       expect(input.movement()).toEqual([0, 0]);
@@ -372,7 +386,7 @@ describe('MobileControls', () => {
       fireEvent.pointerUp(look, { ...contact, clientY: 75 });
       expect(input.consumeLook()).toEqual([0, 15]);
       expect(reload).toHaveBeenCalledOnce();
-      expect(trigger).toHaveBeenCalledOnce();
+      expect(trigger).toHaveBeenCalledTimes(2);
     },
   );
 

@@ -91,11 +91,11 @@ it('rejects early touch releases and restores aim pad readiness on the first eli
       <MobileControls input={input} weaponState={weaponState} onPause={vi.fn()} />
     );
     const { rerender } = render(controls());
-    const aim = screen.getByRole('button', { name: /drag to aim, tap to fire/i });
-    const tap = () => {
+    const aim = screen.getByRole('button', { name: /drag to aim, release or tap to fire/i });
+    const releaseAim = (distance = 0) => {
       const touch = { pointerType: 'touch', pointerId: 1, button: 0, clientX: 36, clientY: 36 };
       fireEvent.pointerDown(aim, touch);
-      fireEvent.pointerUp(aim, touch);
+      fireEvent.pointerUp(aim, { ...touch, clientX: touch.clientX + distance });
     };
     const frameAt = (ms: number) => {
       now.mockReturnValue(ms);
@@ -117,21 +117,21 @@ it('rejects early touch releases and restores aim pad readiness on the first eli
 
     releaseStick();
     expectWeapon(10, 'Ready');
-    tap();
+    releaseAim();
     expectWeapon(9, 'Wait');
     frameAt(319);
     expectWeapon(9, 'Wait');
-    tap();
+    releaseAim(30);
     expectWeapon(9, 'Wait');
     frameAt(320);
     expectWeapon(9, 'Ready');
-    tap();
+    releaseAim(30);
     expectWeapon(8, 'Wait');
     releaseStick();
     expectWeapon(8, 'Reloading');
     frameAt(800);
     releaseStick();
-    tap();
+    releaseAim(30);
     frameAt(1469);
     expectWeapon(8, 'Reloading');
     frameAt(1470);
