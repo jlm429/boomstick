@@ -1,11 +1,14 @@
-# Deployment skill
+---
+name: deployment
+description: Review or change CI and Pages workflows, Vite base or hosting paths, diagnose Pages artifacts and verify authorized deployments.
+---
 
-## Read before changing
+# CI and Pages
 
-Read this skill before changing Vite base paths, CI or Pages workflow permissions or triggers, GitHub Pages settings, hosting paths, or performing an explicitly authorized deployment. Ordinary local validation does not trigger it.
+Read [Deployment](../../../docs/deployment.md) for hosting settings. [Vite](../../../vite.config.ts) builds `dist` for `/boomstick/`. Keep the base aligned with the hosting path and run `npm run build` for deployment changes.
 
-Boomstick publishes the Vite `dist` output to GitHub Pages at `/boomstick/`. `vite.config.ts` sets `base: '/boomstick/'`; change it only with an intentional repository or hosting-path change.
+- [CI](../../../.github/workflows/ci.yml) verifies branch pushes and pull requests. Use [Testing](../testing/SKILL.md) for failed checks. Preserve least privilege and check CI capacity before adding browser tests.
+- [Pages](../../../.github/workflows/deploy-pages.yml) runs on pushes to `main` and manual dispatch. The `build` job requires `refs/heads/main` even on dispatch. It uploads `dist` as `github-pages-${{ github.run_attempt }}` and exports `artifact_name`.
+- The separate `deploy` job consumes `needs.build.outputs.artifact_name`. A rebuild uses a fresh name. A deploy-only retry must use the successful build's name even when the current attempt differs.
 
-`.github/workflows/ci.yml` validates every push and pull request on Node 22. `.github/workflows/deploy-pages.yml` deploys pushes to `main` and manual dispatches with the minimum Pages permissions currently needed. Treat both workflows as production infrastructure: preserve least privilege, do not add expensive browser tests without checking CI constraints, and distinguish local checks from remote CI results.
-
-Read [docs/deployment.md](../../../docs/deployment.md) before a hosting or workflow change. Build with `npm run build` before deployment-related handoff. Do not push, deploy, modify remotes, or change repository settings unless explicitly authorized.
+Distinguish local build, CI, Pages job results for the intended commit and live site verification. A green CI check cannot confirm publication. Dispatch, rerun, deploy or change hosting settings only with authorization.
