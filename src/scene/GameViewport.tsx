@@ -12,7 +12,7 @@ import {
   type EncounterState,
 } from '../game/encounter';
 import type { TouchInputState } from '../game/input';
-import type { PlayerLifeState } from '../game/playerHealth';
+import type { PlayerDamageHandler, PlayerLifeState } from '../game/playerHealth';
 import type { WeaponState } from '../game/shooting';
 import type { TrainingZombieId } from '../game/zombie';
 import { ArenaColliders, ArenaVisuals } from './Arena';
@@ -32,7 +32,7 @@ type GameViewportProps = {
   onCanvasReady: (canvas: HTMLCanvasElement | null) => void;
   onEncounterStateChange: (state: EncounterState) => void;
   onEmptyFire: () => void;
-  onPlayerDamage: (damage: number) => void;
+  onPlayerDamage: PlayerDamageHandler;
   onWeaponStateChange: (state: WeaponState) => void;
   touchInput: TouchInputState;
   touchControls: boolean;

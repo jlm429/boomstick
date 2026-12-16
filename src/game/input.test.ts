@@ -153,12 +153,13 @@ describe('touch input state', () => {
     });
     input.setMovement(0.5, -0.75);
     input.addLook(10, 8);
+    input.setEdgeTurn(1);
     input.requestJump();
 
     input.clear();
 
     expect(input.movement()).toEqual([0, 0]);
-    expect(input.consumeLook()).toEqual([0, 0]);
+    expect(input.consumeLook(1 / 60)).toEqual([0, 0]);
     expect(input.hasJumpRequest()).toBe(false);
     input.requestAction('reload');
     expect(reloadCount).toBe(1);

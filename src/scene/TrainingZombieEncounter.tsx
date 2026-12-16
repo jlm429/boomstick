@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import type { PlayerDamageHandler } from '../game/playerHealth';
 import { TRAINING_ZOMBIE_SPAWNS, type TrainingZombieId } from '../game/zombie';
 import { useZombiePack, type ZombiePack } from './useZombieMotion';
 import { Zombie } from './Zombie';
@@ -11,7 +12,7 @@ export function TrainingZombieEncounter({
 }: {
   active: boolean;
   playerAlive: boolean;
-  onPlayerDamage: (damage: number) => void;
+  onPlayerDamage: PlayerDamageHandler;
   onZombieRemoved: (zombieId: TrainingZombieId) => void;
 }) {
   const pack = useZombiePack();
@@ -38,7 +39,7 @@ export function TrainingZombieActors({
   active: boolean;
   pack: ZombiePack;
   playerAlive: boolean;
-  onPlayerDamage: (damage: number) => void;
+  onPlayerDamage: PlayerDamageHandler;
   onZombieRemoved: (zombieId: TrainingZombieId) => void;
 }) {
   return (

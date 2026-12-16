@@ -43,6 +43,7 @@ describe('MobileControls', () => {
     });
     const look = screen.getByRole('button', { name: /drag to aim, release or tap to fire/i });
     mockBounds(stick);
+    vi.spyOn(look, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 320, 568));
     return { ...view, props, input, trigger, reload, stick, look };
   }
 
@@ -195,7 +196,7 @@ describe('MobileControls', () => {
     const { input, look, trigger } = setup();
     const moved = { ...contact, clientX: 80 };
     fireEvent(look, at(createEvent.pointerDown(look, contact), 100));
-    fireEvent(look, at(createEvent.pointerMove(look, moved), 140));
+    fireEvent(look, at(createEvent.pointerMove(look, moved), 180));
     expect(input.consumeLook()[0]).toBeCloseTo(20);
     input.clearFrameInput();
     fireEvent(look, at(createEvent.pointerUp(look, contact), 130));
@@ -203,6 +204,72 @@ describe('MobileControls', () => {
     fireEvent(look, at(createEvent.pointerUp(look, { ...moved, clientX: 85 }), 800));
     expect(input.consumeLook()).toEqual([5, 0]);
     expect(trigger).toHaveBeenCalledOnce();
+  });
+
+  it('uses horizontal sample speed, preserving pitch and batched reversals', () => {
+    const { input, look } = setup();
+    const point = (clientX: number) => ({ ...contact, clientX, clientY: 70 });
+    const move = (x: number, t: number) => at(createEvent.pointerMove(look, point(x)), t);
+    const drag = (ms: number, batched: boolean) => {
+      fireEvent(look, at(createEvent.pointerDown(look, contact), 100));
+      const first = move(50, 150);
+      const second = move(90, 150 + ms);
+      const end = move(88, 180 + ms);
+      if (batched) {
+        Object.defineProperty(end, 'getCoalescedEvents', { value: () => [first, second] });
+      } else {
+        fireEvent(look, first);
+        fireEvent(look, second);
+      }
+      fireEvent(look, end);
+      fireEvent(look, at(createEvent.pointerCancel(look, contact), 200 + ms));
+      return input.consumeLook();
+    };
+    expect(drag(120, false)).toEqual([38, 10]);
+    expect(drag(50, true)[0]).toBeCloseTo(68);
+    expect(drag(25, false)).toEqual([98, 10]);
+    expect(drag(25, true)).toEqual([98, 10]);
+  });
+
+  it.each([-1, 1])('extends turns toward %i and brakes before fine corrections', (sign) => {
+    const { input, look, trigger } = setup();
+    const point = (travel: number) => ({ ...contact, clientX: 256 + sign * travel });
+    const move = (travel: number, t: number) =>
+      fireEvent(look, at(createEvent.pointerMove(look, point(travel)), t));
+    const edge = sign === 1 ? 60 : 125;
+    fireEvent(look, at(createEvent.pointerDown(look, point(0)), 100));
+    move(edge, 180);
+    input.consumeLook();
+    expect(input.consumeLook(0.5)).toEqual([0, 0]);
+    input.clearFrameInput();
+    expect(input.consumeLook(1 / 30)[0]).toBeCloseTo(sign * 20);
+    expect(input.consumeLook(1 / 60)[0]).toBeCloseTo(sign * 10);
+    move(edge - 10, 240);
+    expect(input.consumeLook(1 / 60)[0]).toBeCloseTo(sign * 5);
+    move(edge - 21, 260);
+    expect(input.consumeLook(1 / 60)[0]).toBe(-sign);
+    move(edge - 18, 300);
+    expect(input.consumeLook(1 / 60)[0]).toBe(sign * 3);
+    expect(input.consumeLook(1 / 60)[0]).toBe(0);
+    fireEvent(look, at(createEvent.pointerUp(look, point(edge - 18)), 310));
+    expect(trigger).toHaveBeenCalledOnce();
+  });
+
+  it('never drifts after retouch, small corrections or capture loss near the rim', () => {
+    const { input, look, trigger } = setup();
+    const edge = { ...contact, clientX: 318 };
+    fireEvent.pointerDown(look, { ...contact, clientX: 256 });
+    fireEvent.pointerMove(look, edge);
+    input.consumeLook();
+    expect(input.consumeLook(0.05)[0]).toBeGreaterThan(0);
+    fireEvent.lostPointerCapture(look, edge);
+    fireEvent.pointerUp(look, edge);
+    expect(input.consumeLook(0.05)).toEqual([0, 0]);
+    expect(trigger).not.toHaveBeenCalled();
+    fireEvent.pointerDown(look, { ...contact, clientX: 302 });
+    fireEvent.pointerMove(look, edge);
+    input.consumeLook();
+    expect(input.consumeLook(0.05)).toEqual([0, 0]);
   });
 
   it('ignores stale batched aim excursions and finishes a current tap', () => {
@@ -251,7 +318,8 @@ describe('MobileControls', () => {
     expect(input.consumeLook()).toEqual([-1, 0]);
     const end = { ...contact, clientX: 264 };
     trigger.mockImplementationOnce(() => expect(input.consumeLook()).toEqual([204, 0]));
-    fireEvent.pointerUp(look, end);
+    const up = createEvent.pointerUp(look, end);
+    fireEvent(look, at(up, up.timeStamp + 600));
     expect(trigger).toHaveBeenCalledOnce();
     fireEvent.pointerDown(look, end);
     fireEvent.pointerUp(look, { ...end, clientX: 255 });

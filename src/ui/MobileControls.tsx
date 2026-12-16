@@ -7,6 +7,7 @@ import {
   type PointerEvent as ReactPointerEvent,
 } from 'react';
 import type { TouchInputState } from '../game/input';
+import { EdgeTurn, swipeGain } from '../game/touchAim';
 import type { WeaponState } from '../game/shooting';
 
 const AIM_JITTER_PX = 10;
@@ -19,6 +20,8 @@ type Gesture = {
   surface: HTMLButtonElement;
   pointerId: number;
   started: number;
+  edge?: EdgeTurn;
+  sampleTime: number;
   lastMove?: PointerEvent;
   x: number;
   y: number;
@@ -72,7 +75,8 @@ function useThumbGesture(action: ThumbAction, input: TouchInputState) {
     if (!gesture) return;
     active.current = null;
     delete gesture.surface.dataset.pressed;
-    if (action === 'reload') {
+    if (action === 'trigger') input.setEdgeTurn(0);
+    else {
       gesture.surface.style.removeProperty('--stick-x');
       gesture.surface.style.removeProperty('--stick-y');
       input.setMovement(0, 0);
@@ -100,10 +104,15 @@ function useThumbGesture(action: ThumbAction, input: TouchInputState) {
     const threshold = action === 'trigger' ? AIM_JITTER_PX : STICK_JITTER_PX;
     if (!gesture.dragging && distance <= threshold) return;
 
-    if (action === 'trigger') {
+    if (gesture.edge) {
       // Absorb tap jitter once, then preserve even single-pixel corrections.
       const scale = gesture.dragging ? 1 : 1 - AIM_JITTER_PX / distance;
-      input.addLook(dx * scale, dy * scale);
+      const aim = gesture.edge.move(event.clientX, dx);
+      const horizontal = aim.dx * scale;
+      const gain = swipeGain(horizontal, event.timeStamp - gesture.sampleTime);
+      input.addLook(horizontal * gain, dy * scale);
+      input.setEdgeTurn(aim.turn);
+      gesture.sampleTime = event.timeStamp;
       gesture.x = event.clientX;
       gesture.y = event.clientY;
     }
@@ -137,10 +146,9 @@ function useThumbGesture(action: ThumbAction, input: TouchInputState) {
   const finish = (event: ReactPointerEvent<HTMLButtonElement>) => {
     const gesture = currentGesture(event.nativeEvent);
     if (!gesture) return;
+    if (event.type === 'pointerup' && gesture.edge) track(gesture, event.nativeEvent);
     clear();
-    if (event.type !== 'pointerup') return;
-    if (action === 'trigger') track(gesture, event.nativeEvent);
-    input.requestAction(action);
+    if (event.type === 'pointerup') input.requestAction(action);
   };
 
   const handlers: ButtonHTMLAttributes<HTMLButtonElement> = {
@@ -151,7 +159,10 @@ function useThumbGesture(action: ThumbAction, input: TouchInputState) {
       event.preventDefault();
       event.currentTarget.setPointerCapture?.(event.pointerId);
       event.currentTarget.dataset.pressed = 'true';
+      const bounds = action === 'trigger' ? event.currentTarget.getBoundingClientRect() : null;
       active.current = {
+        edge: bounds ? new EdgeTurn(event.clientX, bounds.left, bounds.right) : undefined,
+        sampleTime: event.nativeEvent.timeStamp,
         surface: event.currentTarget,
         pointerId: event.pointerId,
         started: event.nativeEvent.timeStamp,

@@ -1,3 +1,4 @@
+import { MAX_FRAME_DELTA } from './constants';
 import type { MovementInput } from './movement';
 
 export type PressedKeys = Record<string, boolean>;
@@ -14,7 +15,8 @@ export type TouchInputState = Readonly<{
   setMovement: (x: number, z: number) => void;
   movement: () => readonly [x: number, z: number];
   addLook: (x: number, y: number) => void;
-  consumeLook: () => readonly [x: number, y: number];
+  setEdgeTurn: (turn: number) => void;
+  consumeLook: (deltaSeconds?: number) => readonly [x: number, y: number];
   requestJump: () => void;
   hasJumpRequest: () => boolean;
   consumeJump: () => boolean;
@@ -33,6 +35,7 @@ const BASE_TOUCH_LOOK_SENSITIVITY = 0.004;
 export const MOBILE_LOOK_SENSITIVITY_MULTIPLIER = 1.8;
 export const TOUCH_LOOK_SENSITIVITY =
   BASE_TOUCH_LOOK_SENSITIVITY * MOBILE_LOOK_SENSITIVITY_MULTIPLIER;
+const EDGE_TURN_PX_PER_SECOND = 600;
 const MOUSE_LOOK_SENSITIVITY = 0.0022;
 export const MAX_LOOK_PITCH_RADIANS = 1.35;
 
@@ -47,6 +50,7 @@ export const createPressedKeys = (): PressedKeys => ({});
 export function createTouchInputState(): TouchInputState {
   let movementX = 0;
   let movementZ = 0;
+  let edgeTurn = 0;
   let lookX = 0;
   let lookY = 0;
   let jumpRequested = false;
@@ -86,8 +90,12 @@ export function createTouchInputState(): TouchInputState {
       lookX += x;
       lookY += y;
     },
-    consumeLook: () => {
-      const delta = [lookX, lookY] as const;
+    setEdgeTurn: (turn) => {
+      edgeTurn = Number.isFinite(turn) ? Math.max(-1, Math.min(1, turn)) : 0;
+    },
+    consumeLook: (deltaSeconds = 0) => {
+      const elapsed = deltaSeconds > 0 && deltaSeconds <= MAX_FRAME_DELTA ? deltaSeconds : 0;
+      const delta = [lookX + edgeTurn * EDGE_TURN_PX_PER_SECOND * elapsed, lookY] as const;
       lookX = 0;
       lookY = 0;
       return delta;
@@ -123,6 +131,7 @@ export function createTouchInputState(): TouchInputState {
     },
     clearFrameInput,
     clear: () => {
+      edgeTurn = 0;
       clearFrameInput();
       for (const listener of clearListeners) listener();
     },
@@ -168,8 +177,9 @@ export function consumeTouchLookOrientation(
   currentYaw: number,
   currentPitch: number,
   invertY: boolean,
+  deltaSeconds = 0,
 ): LookOrientation {
-  const [movementX, movementY] = input.consumeLook();
+  const [movementX, movementY] = input.consumeLook(deltaSeconds);
   const delta = touchLookDelta(movementX, movementY, invertY);
   return {
     yaw: currentYaw + delta.yaw,

@@ -4,11 +4,11 @@ import {
   DEATH_SEQUENCE_MS,
   PLAYER_MAX_HEALTH,
   healthBandFor,
-  isCriticalPlayerHealth,
   type PlayerLifeState,
 } from '../game/playerHealth';
 import { MAGAZINE_CAPACITY, type WeaponState } from '../game/shooting';
 import { ARENA_TARGETS } from '../game/targets';
+import { DamageFeedback } from './DamageFeedback';
 import { TOUCH_CONTROLS } from './touchControls';
 
 export function HealthModule({
@@ -64,6 +64,7 @@ export function GameHud({
 
   return (
     <>
+      {playing && playerAlive && <DamageFeedback health={health} />}
       <div className={playerAlive ? 'hud' : 'hud is-player-down'} aria-hidden="true">
         {(!touchControls || playing) && (
           <div className="crosshair">
@@ -91,13 +92,6 @@ export function GameHud({
               : 'Enter Arena for mouse look'}
         </span>
       </div>
-      {isCriticalPlayerHealth(health, lifeState) && (
-        <div
-          className="critical-health-vignette"
-          data-testid="critical-health-effect"
-          aria-hidden
-        />
-      )}
       {playing && playerAlive && targetsCleared !== null && (
         <div
           className="training-objective"

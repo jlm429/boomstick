@@ -1,5 +1,11 @@
 import { create } from 'zustand';
-import { PLAYER_MAX_HEALTH, clampPlayerHealth, type PlayerLifeState } from './playerHealth';
+import {
+  PLAYER_MAX_HEALTH,
+  clampPlayerHealth,
+  type DamageDirection,
+  type PlayerDamageHandler,
+  type PlayerLifeState,
+} from './playerHealth';
 
 export type AppPhase =
   | 'main-menu'
@@ -23,6 +29,7 @@ type AppState = {
   health: number;
   lifeState: PlayerLifeState;
   damageRevision: number;
+  damageDirection?: DamageDirection;
   startGame: () => void;
   showAbout: () => void;
   showControls: () => void;
@@ -31,7 +38,7 @@ type AppState = {
   beginTouchPlay: () => void;
   pauseTouchPlay: () => void;
   completeTraining: () => void;
-  applyDamage: (damage: number) => void;
+  applyDamage: PlayerDamageHandler;
   restoreHealth: (health: number) => void;
   resetHealth: () => void;
   finishDying: () => void;
@@ -73,6 +80,7 @@ const freshPlayerState = {
   health: PLAYER_MAX_HEALTH,
   lifeState: 'alive' as const,
   damageRevision: 0,
+  damageDirection: undefined,
 };
 
 export const useAppStore = create<AppState>((set) => ({
@@ -159,21 +167,16 @@ export const useAppStore = create<AppState>((set) => ({
           }
         : state,
     ),
-  applyDamage: (damage) =>
+  applyDamage: (damage, damageDirection) =>
     set((state) => {
       if (state.lifeState !== 'alive' || !Number.isFinite(damage) || damage <= 0) return state;
       const health = clampPlayerHealth(state.health - damage);
       if (health === state.health) return state;
-      if (health > 0) {
-        return {
-          health,
-          damageRevision: state.damageRevision + 1,
-        };
-      }
+      const hit = { health, damageDirection, damageRevision: state.damageRevision + 1 };
+      if (health > 0) return hit;
       return {
-        health: 0,
+        ...hit,
         lifeState: 'dying',
-        damageRevision: state.damageRevision + 1,
         phase: isArenaPhase(state.phase) ? 'dying' : state.phase,
         controlMode: null,
         hasPointerLock: false,

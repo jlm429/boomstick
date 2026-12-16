@@ -10,6 +10,27 @@ export const DEATH_CAMERA_ROLL = -0.14;
 export type PlayerLifeState = 'alive' | 'dying' | 'dead';
 export type HealthBand = 'healthy' | 'wounded' | 'critical' | 'disabled';
 
+export type DamageDirection = Readonly<{ right: number; front: number }>;
+export type PlayerDamageHandler = (damage: number, direction?: DamageDirection) => void;
+
+type HorizontalPoint = Readonly<{ x: number; z: number }>;
+
+export function damageDirection(
+  player: HorizontalPoint,
+  forward: HorizontalPoint,
+  attacker: HorizontalPoint,
+): DamageDirection {
+  const x = attacker.x - player.x;
+  const z = attacker.z - player.z;
+  // Project onto the horizontal camera axes so looking up or down has no effect.
+  const length = Math.hypot(x, z) * Math.hypot(forward.x, forward.z);
+  if (!length) return { right: 0, front: 0 };
+  return {
+    right: (forward.x * z - forward.z * x) / length,
+    front: (forward.x * x + forward.z * z) / length,
+  };
+}
+
 export type DeathVisualState = Readonly<{
   progress: number;
   cameraDrop: number;

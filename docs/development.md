@@ -17,9 +17,8 @@ zombie pursuit with distinct run phases and subtly varied speeds, uneven upper-b
 tilt, intact foot contact cues, exclusive attack positions,
 cover approaches, controlled turns before bites, the bite range and line of sight, timed
 bite damage and cancellation, windup reaches and impact-timed lunges, synchronized bite audio and
-impact bursts, stable frame pacing during
-clustered bites, player health HUD bands and damage feedback, the reduced-motion-safe
-critical-health vignette, player death camera and fade, disabled controls and weapon actions during
+directional shading on impact, stable frame pacing during
+clustered bites, player health HUD bands, reduced motion and the low-health border, player death camera and fade, disabled controls and weapon actions during
 death, Retry and menu actions, zombie hit and death animations, directional recoil and stronger
 blood spray on more damaging shots, clear visual separation from surface dust and sparks without
 screen obstruction, zombie collision, completion after
@@ -38,7 +37,8 @@ Fire while moving, then lift the left thumb. Check that movement stops and reloa
 without another tap. Touch near the same edge and drag 5 pixels to resume during reload.
 Hold and drag across the Aim labels with and without movement. Check that holding never fires,
 lifting fires once at the final crosshair, and a quick tap still works. Retouch immediately
-and turn during cooldown. An early release should never queue a shot. Synthetic input can verify
+and turn during cooldown. Compare fast and slow swipes. Hold a long drag in each direction,
+ease back to make a small correction, then release. An early release should never queue a shot. Synthetic input can verify
 that only the aiming surface and its labels cancel `touchstart`. It cannot establish whether
 a phone shows a native magnifier, selection or callout. On a physical phone, check for those
 separately from page zoom and changes to the rendered game view.

@@ -543,6 +543,49 @@ describe('App navigation', () => {
     });
   });
 
+  it('blends only accepted hits and clears transient directions on pause and restart', () => {
+    vi.useFakeTimers();
+    render(<App />);
+    fireEvent.click(screen.getByRole('button', { name: 'Enter Arena' }));
+    const canvas = screen.getByTestId('game-viewport');
+    act(() => setPointerLockElement(canvas));
+    const layer = (side: string) => document.querySelector(`[data-hit="${side}"]`);
+    const hit = useAppStore.getState().applyDamage;
+    const right = { front: 0, right: 1 };
+    act(() => hit(0, right));
+    expect(layer('dim')).not.toHaveAttribute('style');
+    act(() => {
+      hit(5, right);
+      hit(5, { front: -1, right: 0 });
+    });
+    expect(layer('right')).toHaveStyle({ opacity: 1 });
+    expect(layer('rear')).toHaveStyle({ opacity: 1 });
+    expect(layer('front')).not.toHaveAttribute('style');
+    act(() => {
+      vi.advanceTimersByTime(100);
+    });
+    act(() => hit(5, right));
+    act(() => {
+      vi.advanceTimersByTime(80);
+    });
+    expect(layer('rear')).not.toHaveAttribute('style');
+    expect(layer('right')).toHaveStyle({ opacity: 1 });
+    act(() => setPointerLockElement(null));
+    expect(layer('dim')).toBeNull();
+    act(() => setPointerLockElement(canvas));
+    expect(layer('dim')).not.toHaveAttribute('style');
+    act(() => hit(60, right));
+    expect(document.querySelector('.health-border')).toHaveStyle({ opacity: 0.5 });
+    act(() => hit(15, right));
+    expect(document.querySelector('.health-border')).toHaveStyle({ opacity: 0.8 });
+    act(() => setPointerLockElement(null));
+    fireEvent.click(screen.getByRole('button', { name: 'Restart' }));
+    expect(useAppStore.getState().damageDirection).toBeUndefined();
+    act(() => setPointerLockElement(canvas));
+    expect(layer('right')).not.toHaveAttribute('style');
+    expect(document.querySelector('.health-border')).toHaveStyle({ opacity: 0 });
+  });
+
   it('shows critical health only at five or lower and clears it on restart', () => {
     render(<App />);
     fireEvent.click(screen.getByRole('button', { name: 'Enter Arena' }));

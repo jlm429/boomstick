@@ -7,12 +7,27 @@ import {
   DEATH_SEQUENCE_SECONDS,
   PLAYER_MAX_HEALTH,
   clampPlayerHealth,
+  damageDirection,
   deathVisualAt,
   healthBandFor,
   isCriticalPlayerHealth,
 } from './playerHealth';
 
 describe('player health presentation rules', () => {
+  it('projects incoming hits onto the current view regardless of pitch or position', () => {
+    const player = { x: 5, z: 7 };
+    const forward = { x: 0, z: -0.4 };
+    const east = { x: 6, z: 7 };
+    expect(damageDirection(player, forward, east)).toEqual({ right: 1, front: 0 });
+    expect(damageDirection(player, forward, { x: 3, z: 7 }).right).toBe(-1);
+    expect(damageDirection(player, { x: 1, z: 0 }, east).front).toBe(1);
+    expect(damageDirection(player, { x: -1, z: 0 }, east).front).toBe(-1);
+    const diagonal = damageDirection(player, forward, { x: 6, z: 8 });
+    expect(diagonal.front).toBeCloseTo(-Math.SQRT1_2);
+    expect(diagonal.right).toBeCloseTo(Math.SQRT1_2);
+    expect(damageDirection(player, forward, player)).toEqual({ right: 0, front: 0 });
+  });
+
   it('clamps health to the supported range', () => {
     expect(clampPlayerHealth(-10)).toBe(0);
     expect(clampPlayerHealth(48)).toBe(48);
