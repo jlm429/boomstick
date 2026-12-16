@@ -262,8 +262,9 @@ describe('MobileControls', () => {
   it.each(['look', 'stick'] as const)(
     'handles out-and-back drags on %s, including batched movement',
     (side) => {
-      const { trigger, reload, ...view } = setup();
+      const { input, trigger, reload, ...view } = setup();
       const surface = view[side];
+      trigger.mockImplementation(() => expect(input.consumeLook()).toEqual([0, -10]));
       fireEvent.pointerDown(surface, contact);
       fireEvent.pointerMove(surface, { ...contact, clientY: 61 });
       fireEvent.pointerMove(surface, contact);
