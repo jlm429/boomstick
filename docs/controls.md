@@ -10,8 +10,8 @@ When the browser reports one or more touch points and a coarse primary pointer, 
 shows touch controls instead. Touch play starts without pointer lock.
 
 - Drag in the right-side aiming area, including the **Aim** pad, to turn the view under the
-  fixed crosshair. A quick tap anywhere in that area fires once at the crosshair. If you're
-  already dragging, lift your thumb before tapping.
+  fixed crosshair. Lift after a drag or hold to fire once at the final aim point. A quick
+  tap anywhere in that area also fires once.
 - Drag the **Move** stick to move. Push farther from its center to move faster. Lift to stop
   and reload, or tap anywhere on the stick to reload without moving. You can move again immediately,
   even while reloading. The stick ignores the first 3 CSS pixels of finger drift on contact,
@@ -19,16 +19,14 @@ shows touch controls instead. Touch play starts without pointer lock.
 - Start with either thumb. You can move while aiming or firing and aim while reloading. Each surface
   follows one finger until it lifts or loses capture. Jump and Pause have their own buttons.
 
-A firing tap ends within 220 milliseconds and stays within 10 CSS pixels of its starting point,
-including on release. Both limits are inclusive. Moving farther starts a drag immediately and
-rules out a tap, even if you slide back. Aiming skips the first 10 pixels once, then follows
-small corrections in any direction. Holding still past the time limit won't fire. The left stick
-has no time limit. Neither action repeats. Cancellation, lost capture, focus loss, hiding the tab,
+Aiming skips the first 10 CSS pixels of drift, then follows small corrections in any direction
+through release. Neither pad has a time limit or repeats its action while held.
+Cancellation, lost capture, focus loss, hiding the tab,
 pause and restart discard pending gestures. With either pad focused, use Enter or Space for its tap action.
 
 **Loading** means the controls are still connecting. **Ready** means you can shoot. **Wait**
 marks the 320 ms cooldown between shots. **Empty** means you're out of rounds. **Reloading**
-lasts until the magazine refills. If you tap **Aim** too early, the game won't fire
+lasts until the magazine refills. If you release **Aim** too early, the game won't fire
 automatically when it becomes ready.
 
 From the pause dialog, select **Restart** to return to the arena spawn and begin a fresh training
@@ -57,7 +55,7 @@ encounter and resume the selected control mode for a fresh run.
 | Drag the left stick  | Move                       |
 | Lift or tap stick    | Reload the magazine        |
 | Drag the right side  | Aim                        |
-| Tap the right side   | Shoot at the crosshair     |
+| Lift or tap right    | Shoot at the crosshair     |
 | **Jump**             | Jump                       |
 | **Pause**            | Pause and clear input      |
 

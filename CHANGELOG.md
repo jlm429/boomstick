@@ -4,6 +4,8 @@ All notable changes are documented here.
 
 ## Unreleased
 
+- Lift your aiming thumb after a drag or hold to fire once on mobile. Quick taps still fire.
+
 - Combined [mobile controls](docs/controls.md#coarse-touch) on two pads. Releasing the movement stick now starts a reload, and you can move and aim while it finishes.
 
 - Added a sunlit industrial skyline, numbered concrete bays and worn lane markings. All four targets are visible from spawn and clear away when pursuit begins.
