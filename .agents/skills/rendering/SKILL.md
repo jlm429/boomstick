@@ -1,8 +1,9 @@
+---
+name: rendering
+description: Change R3F Canvas, Three.js visuals, camera, raycasting, animation assets, frame loop, renderer performance or resource disposal.
+---
+
 # React Three Fiber and Three.js rendering skill
-
-## Read before changing
-
-Read this skill before changing the R3F Canvas or scene graph, Three.js camera, materials, lights, raycasting, animation assets, `useFrame`, scene resource ownership, disposal, or rendering performance.
 
 Use [docs/architecture.md](../../../docs/architecture.md) for current scene and component ownership. Renderer settings are authoritative in `GameViewport` and arena render configuration, not in this skill.
 
@@ -20,6 +21,6 @@ Keep `ArenaVisuals` outside `Physics`. Physics startup must not remove the sky, 
 
 ## Rendering changes
 
-Define the expected visible result first. Trace a level-geometry change from `src/game/arena.ts` through both `ArenaVisuals` and `ArenaColliders`, and read the physics skill. Read architecture when a rendering change also affects pointer lock, input, phase, or reset behavior.
+Define the expected visible result first. Trace a level-geometry change from `src/game/arena.ts` through both `ArenaVisuals` and `ArenaColliders`, and read [Physics](../physics/SKILL.md). Read [Architecture](../architecture/SKILL.md) when a rendering change also affects pointer lock, input, phase, or reset behavior.
 
-Run focused automated tests first, then use the testing skill to select proportional real-browser checks for the affected rendering behavior. Unit tests do not replace real-browser visual verification, and WebGL image snapshots are not part of this project's test strategy.
+Run focused automated tests first, then use [Testing](../testing/SKILL.md) to select proportional real-browser checks for the affected rendering behavior. Unit tests do not replace real-browser visual verification, and WebGL image snapshots are not part of this project's test strategy.

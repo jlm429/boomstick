@@ -1,25 +1,17 @@
-# Delivery workflow skill
+---
+name: workflow
+description: Plan delivery slices, write CHANGELOG entries or handoffs, prepare pull requests and handle resource limits.
+---
 
-## Prefer vertical slices
+# Delivery workflow
 
-Plan meaningful work as small, end-to-end slices that deliver a complete outcome. Include the behavior, appropriate automated coverage, applicable runtime validation, and user-facing documentation in the same slice.
+Prefer small end-to-end slices with behavior, coverage, runtime checks and user-facing documentation together. Finish one coherent outcome before starting unrelated work.
 
-When practical, complete, validate, and merge one meaningful feature before beginning the next. This is a preference, not a rigid rule. Shared prerequisites or tightly coupled work may cross slices, but keep the repository in a coherent, reviewable state and avoid leaving several features partially implemented.
-
-## CHANGELOG and completion summaries
-
-Write CHANGELOG entries and completion summaries around user-visible features and meaningful project progress. Prefer outcome-focused entries such as:
-
-- Added a reload mechanic.
-- Added an ammo system.
-- Added ambient arena audio.
-- Added a settings menu.
-
-Omit minor refactors, internal cleanup, formatting-only changes, and small bug fixes unless they materially affect users. Mention implementation details only when they are necessary to explain behavior, validation, risk, or a follow-up. Do not create a CHANGELOG entry merely because files changed.
+Write CHANGELOG entries and completion summaries around user-visible outcomes and meaningful progress. Omit routine internal cleanup, formatting and minor fixes unless they materially affect users.
 
 ## Pull request readiness
 
-Read the testing skill before a pull request. When manual verification applies, its human validation gate is required. A pull request may proceed only after the user explicitly confirms the requested validation. Existing repository rules still govern authorization to commit, push, or create the pull request.
+Follow [Testing](../testing/SKILL.md), including its human validation gate when required. Keep the public description technical and concise. Describe the change, validation evidence, limits and remaining risks. Exclude raw requests, conversation excerpts and private session details.
 
 ## Quota or resource exhaustion
 

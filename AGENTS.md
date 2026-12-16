@@ -35,9 +35,9 @@ Before acting, read each row whose change area or diagnostic rule is actually in
 | Change area                                                                                              | Read first                                                                             |
 | -------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
 | `App`, UI, game rules or state, phases, life state, pointer lock, input, settings, restart, or HUD       | [.agents/skills/architecture/SKILL.md](.agents/skills/architecture/SKILL.md)           |
-| Diagnosing stale builds, cache, browser-only failures, WebGL, blank or black Canvas, or GPU state        | [.agents/skills/browser-debugging/SKILL.md](.agents/skills/browser-debugging/SKILL.md) |
+| Diagnosing stale builds, cache, browser-visible failures, WebGL, blank or black Canvas, or GPU state     | [.agents/skills/browser-debugging/SKILL.md](.agents/skills/browser-debugging/SKILL.md) |
 | Canvas, R3F, Three.js, camera, materials, lights, raycasting, animation assets, frame loop, or resources | [.agents/skills/rendering/SKILL.md](.agents/skills/rendering/SKILL.md)                 |
-| Rapier world settings, bodies, colliders, physical motion, collision, physical reset, or timing          | [.agents/skills/physics/SKILL.md](.agents/skills/physics/SKILL.md)                     |
+| Rapier world settings, bodies, colliders, physical motion, collision, physical reset, or step timing     | [.agents/skills/physics/SKILL.md](.agents/skills/physics/SKILL.md)                     |
 | Tests, CI failures, validation selection, or verification evidence                                       | [.agents/skills/testing/SKILL.md](.agents/skills/testing/SKILL.md)                     |
 | Planning slices, CHANGELOG, handoff, pull requests, or resource limits                                   | [.agents/skills/workflow/SKILL.md](.agents/skills/workflow/SKILL.md)                   |
 | Vite base, CI or Pages workflow, hosting path, or deployment                                             | [.agents/skills/deployment/SKILL.md](.agents/skills/deployment/SKILL.md)               |

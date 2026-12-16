@@ -1,30 +1,24 @@
-# Architecture and interaction skill
+---
+name: architecture
+description: Change Boomstick App, UI, game rules, phase or life state, desktop and touch input, settings, restart or HUD feedback.
+---
 
-## Read before changing
+# Architecture and interaction
 
-Read this skill before changing `src/App.tsx`, `src/ui`, `src/game`, application phase or life state, pointer-lock ownership, input semantics, settings persistence, restart or retry state, menus, or HUD behavior. Read rendering or physics only when those layers are also in scope.
+Trace the initiating event through `App`, the [store](../../../src/game/store.ts) and the affected scene or UI. See [Architecture](../../../docs/architecture.md) for ownership and [Controls](../../../docs/controls.md) for player-visible behavior. Keep transient input and frame values out of React renders and Zustand. Clean up listeners on unmount.
 
-## Stable ownership
+## Control sessions
 
-React owns screens and accessible UI. Zustand owns coarse run, phase, pointer-lock, health, and life state. Rendering-independent rules belong in `src/game`; frame-driven presentation, physics, combat presentation, audio, and entity runtime behavior belong in `src/scene`.
+- Desktop entry and resume request Canvas lock from the user gesture. Only `pointerlockchange` confirms capture. Lock loss pauses play. A coarse primary pointer plus touch points enables explicit touch play without lock.
+- Restart and Retry reset store state, remount `RunScene` via `runId` and re-enter through the selected control path. App-owned input and audio outlive that remount. Clear pending input and stop old voices while retaining the audio context until menu return or unmount.
 
-`src/game/arena.ts` is the shared procedural arena source. Its blocks produce both visual meshes and matching fixed colliders. Keep gameplay rules independent of Three.js presentation.
+## Touch gestures
 
-Use [docs/architecture.md](../../../docs/architecture.md) for the current component, entity, combat, and lifecycle topology. Do not copy that mutable inventory into this skill.
+- [MobileControls](../../../src/ui/MobileControls.tsx) tracks one pointer per starting surface. Keep the thumbs independent. Move measures from the stick center after initial drift. Lift or tap stops movement before requesting reload. Movement can resume during reload.
+- [Touch aim](../../../src/game/touchAim.ts) uses CSS pixels. Consume initial jitter once. Preserve ordered coalesced samples, horizontal speed gain on fast swipes, unaccelerated pitch and single-pixel corrections. Held turning starts near the virtual stick limit, which shortens with available aiming space. The thumb need not reach the physical screen edge. Inward travel brakes before fine aim resumes.
+- On Aim release, include the final sample and stop edge turn. `trigger` lets `Player` apply pending look before synchronous `fire` at the fixed crosshair. Neither hold nor cooldown queues a later shot. Cancellation or lost capture discards that gesture without its action.
+- On unsafe frames, apply pending look without integrating a held turn, then use [clearFrameInput](../../../src/game/input.ts) to drop stale frame input while preserving gestures. Full `clear()` also cancels both gestures and edge turn on blur, hiding, pause, death, reset or unmount. Later releases must do nothing.
 
-## Phase and input invariants
+## Damage feedback
 
-Follow the control-session, `playing`-phase, action-gating, and input-cleanup invariants in
-[docs/architecture.md](../../../docs/architecture.md).
-
-`runId` keys `RunScene`. Restart and retry must return to a safe entry state and remount all run-owned state, including the player body, combat state, targets, zombies, attack coordination, timers, effects, and audio. Request pointer lock only from the initiating user action.
-
-Keep coarse UI state in Zustand. Keep transient key state, mouse look, camera transforms, and frame values in refs or the render loop. Do not put per-frame state in React state. Effects that attach browser listeners must clean them up and preserve correct dependencies.
-
-## Change workflow
-
-1. Trace the state transition from its initiating click or browser event through `App`, `store.ts`, and affected scene code.
-2. Preserve pointer-lock, phase, and reset invariants. For behavior changes, extend the store, utility, or `App` tests at the narrowest layer that proves the behavior.
-3. Verify menu, entry, play, pause, resume, restart, and return-to-menu flows if any of them are affected. Browser pointer lock still needs manual verification.
-
-Use the testing skill for commands and proportional validation.
+For an accepted bite, sample the attacker relative to the camera at impact. Trace `Zombie` through `damageDirection` and `applyDamage` to [DamageFeedback](../../../src/ui/DamageFeedback.tsx). Observe each damage revision so simultaneous hits can light different edges in one React update. Preserve directional shading under reduced motion while suppressing dimming. Check transient cues separately from the low-health border.
