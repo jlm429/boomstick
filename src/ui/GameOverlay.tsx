@@ -64,7 +64,7 @@ export function GameHud({
 
   return (
     <>
-      {playing && playerAlive && <DamageFeedback health={health} />}
+      {(playing || lifeState === 'dying') && <DamageFeedback health={health} />}
       <div className={playerAlive ? 'hud' : 'hud is-player-down'} aria-hidden="true">
         {(!touchControls || playing) && (
           <div className="crosshair">

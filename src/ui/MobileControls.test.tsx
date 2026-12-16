@@ -255,6 +255,37 @@ describe('MobileControls', () => {
     expect(trigger).toHaveBeenCalledOnce();
   });
 
+  it.each([-1, 1])(
+    'resumes turning toward %i after braking or starting near the rim',
+    (sign) => {
+      const { input, look, trigger } = setup();
+      const point = (inset: number) => ({
+        ...contact,
+        clientX: sign === 1 ? 320 - inset : inset,
+      });
+      const hold = () => {
+        fireEvent.pointerMove(look, point(4));
+        input.consumeLook();
+        expect(sign * input.consumeLook(1 / 60)[0]).toBeGreaterThan(0);
+      };
+      fireEvent.pointerDown(look, point(64));
+      hold();
+      fireEvent.pointerMove(look, point(24));
+      expect(input.consumeLook(1 / 60)).toEqual([0, 0]);
+      hold();
+      fireEvent.pointerUp(look, point(4));
+      expect(input.consumeLook(1 / 60)).toEqual([0, 0]);
+
+      fireEvent.pointerDown(look, point(20));
+      fireEvent.pointerMove(look, point(10));
+      expect(input.consumeLook(1 / 60)).toEqual([0, 0]);
+      hold();
+      fireEvent.pointerUp(look, point(4));
+      expect(input.consumeLook(1 / 60)).toEqual([0, 0]);
+      expect(trigger).toHaveBeenCalledTimes(2);
+    },
+  );
+
   it('never drifts after retouch, small corrections or capture loss near the rim', () => {
     const { input, look, trigger } = setup();
     const edge = { ...contact, clientX: 318 };
@@ -266,7 +297,7 @@ describe('MobileControls', () => {
     fireEvent.pointerUp(look, edge);
     expect(input.consumeLook(0.05)).toEqual([0, 0]);
     expect(trigger).not.toHaveBeenCalled();
-    fireEvent.pointerDown(look, { ...contact, clientX: 302 });
+    fireEvent.pointerDown(look, { ...contact, clientX: 310 });
     fireEvent.pointerMove(look, edge);
     input.consumeLook();
     expect(input.consumeLook(0.05)).toEqual([0, 0]);

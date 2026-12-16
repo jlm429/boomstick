@@ -44,6 +44,7 @@ export function DamageFeedback({ health }: { health: number }) {
     <div ref={overlay} className="damage-feedback" aria-hidden>
       <div
         className="health-border"
+        hidden={health === 0}
         data-testid={critical ? 'critical-health-effect' : undefined}
         style={{ opacity: critical ? 1 : Math.max(0, 1 - health / 50) }}
       />

@@ -1020,6 +1020,9 @@ h2 {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
   }
+  .game-shell:has(.death-layer.is-dying) .damage-feedback {
+    z-index: 6;
+  }
   .damage-feedback [data-hit] {
     transition-duration: 380ms !important;
   }

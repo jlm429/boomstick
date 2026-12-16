@@ -611,13 +611,26 @@ describe('App navigation', () => {
     const canvas = screen.getByTestId('game-viewport');
     act(() => setPointerLockElement(canvas));
 
-    act(() => useAppStore.getState().applyDamage(100));
+    const hit = useAppStore.getState().applyDamage;
+    act(() => hit(90));
+    act(() => {
+      hit(5, { front: 1, right: 0 });
+      hit(5, { front: 0, right: -1 });
+    });
     expect(canvas).toHaveAttribute('data-active', 'false');
     expect(canvas).toHaveAttribute('data-life-state', 'dying');
     expect(screen.getByTestId('death-fade')).toBeInTheDocument();
     expect(screen.queryByTestId('critical-health-effect')).not.toBeInTheDocument();
 
-    act(() => vi.advanceTimersByTime(DEATH_SEQUENCE_MS));
+    expect(document.querySelector('.health-border')).not.toBeVisible();
+    const cues = ['dim', 'front', 'left'].map((side) =>
+      document.querySelector(`[data-hit="${side}"]`),
+    );
+    for (const cue of cues) expect(cue).toHaveStyle({ opacity: 1 });
+    act(() => vi.advanceTimersByTime(150));
+    for (const cue of cues) expect(cue).not.toHaveAttribute('style');
+    act(() => vi.advanceTimersByTime(DEATH_SEQUENCE_MS - 150));
+    expect(document.querySelector('[data-hit]')).toBeNull();
     expect(screen.getByRole('dialog', { name: 'You Went Down' })).toBeInTheDocument();
     expect(canvas).toHaveAttribute('data-life-state', 'dead');
 
