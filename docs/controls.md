@@ -22,7 +22,7 @@ shows touch controls instead. Touch play starts without pointer lock.
 Aiming skips the first 10 CSS pixels of drift, then follows small corrections in any direction
 through release. Swipe faster horizontally for a quicker turn. Drag to either side of the
 virtual aim stick and hold at its outer edge to keep turning. Its horizontal reach is capped
-at 120 CSS pixels and shortens when you start near the screen edge.
+at 120 CSS pixels and shortens near either edge of the aiming area.
 Ease back to stop the turn and make small corrections. Neither pad has a time limit or
 repeats its action while held.
 Cancellation, lost capture, focus loss, hiding the tab,
@@ -65,10 +65,14 @@ encounter and resume the selected control mode for a fresh run.
 
 The player starts each run with 100 health. The health module immediately left of ammunition is
 green above 60 health, amber from 31 through 60, red from 1 through 30, and disabled at zero. Damage
-briefly pulses the module and shades the edges red toward the attacker. The top means ahead,
-the bottom means behind. Below half health a faint red border grows stronger as health drops,
-reaching full strength at 5 health. At zero health, movement, look, firing, and reload stop during a roughly
-one-second camera drop and fade. The defeat screen then offers **Retry**, which restores a fresh run
+briefly pulses the module, dims the view and shades the edges red toward the attacker. The top
+means ahead and the bottom means behind. The shading is subtler on desktop. Reduced motion
+keeps the directional shading without dimming the view.
+
+Below half health, a faint red border grows stronger as health drops, reaching full strength
+at 5 health. At zero, the border disappears and movement, look, firing, and reload stop. The final
+hit cue fades during the roughly one-second camera drop and fade to black. The defeat screen
+then offers **Retry**, which restores a fresh run
 and resumes the selected control mode, or **Return to Main Menu**.
 
 The shotgun starts each run with 10 rounds. Each valid shot consumes one round, and firing is
