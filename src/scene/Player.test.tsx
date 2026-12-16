@@ -124,6 +124,41 @@ describe('Player input readiness', () => {
     expect(fire).toHaveBeenCalledTimes(2);
   });
 
+  it.each([30, 60, 120])(
+    'turns at %i fps and fires along the final heading without coasting',
+    (fps) => {
+      const input = createTouchInputState();
+      const fire = vi.fn(() => camera.getWorldDirection(new Vector3()));
+      input.subscribeAction('fire', fire);
+      render(
+        <>
+          <Player active invertY={false} lifeState="alive" touchInput={input} />
+          <MobileControls input={input} weaponState={INITIAL_WEAPON_STATE} onPause={vi.fn()} />
+        </>,
+      );
+      const aim = screen.getByTestId('mobile-look-zone');
+      vi.spyOn(aim, 'getBoundingClientRect').mockReturnValue(new DOMRect(216, 0, 352, 320));
+      const point = { pointerId: 1, button: 0, clientX: 504, clientY: 252 };
+      const down = createEvent.pointerDown(aim, point);
+      const move = createEvent.pointerMove(aim, { ...point, clientX: 564 });
+      Object.defineProperty(move, 'timeStamp', { value: down.timeStamp + 40 });
+      fireEvent(aim, down);
+      fireEvent(aim, move);
+      const step = (delta: number) => frame({ clock: { elapsedTime: 0 } }, delta);
+      step(0.2);
+      expect(camera.rotation.y).toBeCloseTo(-0.9);
+      for (let i = 0; i < fps / 2; i++) step(1 / fps);
+      expect(camera.rotation.y).toBeCloseTo(-3.06);
+      const up = createEvent.pointerUp(aim, { ...point, clientX: 565 });
+      Object.defineProperty(up, 'timeStamp', { value: down.timeStamp + 745 });
+      fireEvent(aim, up);
+      step(1 / fps);
+      expect(camera.rotation.y).toBeCloseTo(-3.0672, 5);
+      expect(fire).toHaveBeenCalledOnce();
+      expect(fire.mock.results[0].value).toEqual(camera.getWorldDirection(new Vector3()));
+    },
+  );
+
   it('flushes pending drag once before shooting and keeps repeated releases centered', () => {
     const input = createTouchInputState();
     const fire = vi.fn(() => camera.getWorldDirection(new Vector3()));

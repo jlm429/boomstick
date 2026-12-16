@@ -74,17 +74,21 @@ export function Player({
   const lastDiagnosticSample = useRef(0);
   const { camera, gl } = useThree();
 
-  const applyPendingTouchLook = useCallback(() => {
-    const orientation = consumeTouchLookOrientation(
-      touchInput,
-      yaw.current,
-      pitch.current,
-      invertYRef.current,
-    );
-    yaw.current = orientation.yaw;
-    pitch.current = orientation.pitch;
-    applyCameraAim(camera, orientation, rotation);
-  }, [camera, touchInput]);
+  const applyPendingTouchLook = useCallback(
+    (deltaSeconds = 0) => {
+      const orientation = consumeTouchLookOrientation(
+        touchInput,
+        yaw.current,
+        pitch.current,
+        invertYRef.current,
+        deltaSeconds,
+      );
+      yaw.current = orientation.yaw;
+      pitch.current = orientation.pitch;
+      applyCameraAim(camera, orientation, rotation);
+    },
+    [camera, touchInput],
+  );
 
   useEffect(() => {
     activeRef.current = active;
@@ -162,7 +166,7 @@ export function Player({
 
   useFrame(({ clock }, delta) => {
     if (activeRef.current && lifeState === 'alive') {
-      applyPendingTouchLook();
+      applyPendingTouchLook(delta);
     }
     if (!Number.isFinite(yaw.current) || !Number.isFinite(pitch.current)) {
       yaw.current = 0;

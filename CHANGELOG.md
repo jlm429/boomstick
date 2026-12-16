@@ -4,6 +4,9 @@ All notable changes are documented here.
 
 ## Unreleased
 
+- Swipe faster on mobile for a quicker turn. Hold at either side to keep turning and ease back for precise aim.
+- Red shading shows where damage came from. A faint border grows stronger as health falls.
+
 - Lift your aiming thumb after a drag or hold to fire once on mobile. Quick taps still fire.
 
 - Combined [mobile controls](docs/controls.md#coarse-touch) on two pads. Releasing the movement stick now starts a reload, and you can move and aim while it finishes.

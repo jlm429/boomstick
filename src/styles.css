@@ -511,25 +511,48 @@ h2 {
   top: 3px;
   left: 11px;
 }
-.critical-health-vignette {
+.damage-feedback {
   position: absolute;
   z-index: 2;
   inset: 0;
   pointer-events: none;
-  background:
-    radial-gradient(ellipse at center, transparent 38%, #4f05051c 64%, #8c090968 100%),
-    linear-gradient(90deg, #7e09092b 0%, transparent 12%, transparent 88%, #7e09092b 100%);
-  mix-blend-mode: screen;
-  animation: critical-health-pulse 1.8s ease-in-out infinite;
+  opacity: 0.68;
 }
-@keyframes critical-health-pulse {
-  0%,
-  100% {
-    opacity: 0.42;
-  }
-  50% {
-    opacity: 0.7;
-  }
+.has-touch-controls .damage-feedback {
+  opacity: 1;
+}
+.damage-feedback > div {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transition: opacity 540ms ease-out;
+}
+.damage-feedback [data-hit][style] {
+  transition-duration: 85ms;
+}
+.health-border {
+  background:
+    radial-gradient(ellipse closest-side, transparent 75%, #ad10081a 100%, #92050038 140%),
+    linear-gradient(90deg, #d3241940, transparent 7%, transparent 93%, #d3241940),
+    linear-gradient(#d3241940, transparent 8%, transparent 92%, #d3241940);
+}
+[data-hit='dim'] {
+  background: radial-gradient(ellipse, #1000000c 24%, #28000022 64%, #8b090953);
+}
+[data-hit='front'] {
+  --impact: 70% 42% at 50% 0%;
+}
+[data-hit='rear'] {
+  --impact: 70% 42% at 50% 100%;
+}
+[data-hit='left'] {
+  --impact: 40% 70% at 0% 50%;
+}
+[data-hit='right'] {
+  --impact: 40% 70% at 100% 50%;
+}
+.damage-feedback [data-hit]:not([data-hit='dim']) {
+  background: radial-gradient(ellipse var(--impact), #e52b19ad, #ba100952 40%, transparent);
 }
 .death-layer {
   position: absolute;
@@ -997,9 +1020,14 @@ h2 {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
   }
-  .critical-health-vignette {
-    opacity: 0.52;
-    animation: none !important;
+  .game-shell:has(.death-layer.is-dying) .damage-feedback {
+    z-index: 6;
+  }
+  .damage-feedback [data-hit] {
+    transition-duration: 380ms !important;
+  }
+  .damage-feedback [data-hit='dim'] {
+    display: none;
   }
 }
 @media (max-width: 560px) {

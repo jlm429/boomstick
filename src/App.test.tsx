@@ -543,6 +543,74 @@ describe('App navigation', () => {
     });
   });
 
+  it('blends only accepted hits and clears transient directions on pause and restart', () => {
+    vi.useFakeTimers();
+    render(<App />);
+    fireEvent.click(screen.getByRole('button', { name: 'Enter Arena' }));
+    const canvas = screen.getByTestId('game-viewport');
+    act(() => setPointerLockElement(canvas));
+    const layer = (side: string) => document.querySelector(`[data-hit="${side}"]`);
+    const hit = useAppStore.getState().applyDamage;
+    const right = { front: 0, right: 1 };
+    act(() => hit(0, right));
+    expect(layer('dim')).not.toHaveAttribute('style');
+    act(() => {
+      hit(5, right);
+      hit(5, { front: -1, right: 0 });
+    });
+    expect(layer('right')).toHaveStyle({ opacity: 1 });
+    expect(layer('rear')).toHaveStyle({ opacity: 1 });
+    expect(layer('front')).not.toHaveAttribute('style');
+    act(() => {
+      vi.advanceTimersByTime(100);
+    });
+    act(() => hit(5, right));
+    act(() => {
+      vi.advanceTimersByTime(80);
+    });
+    expect(layer('rear')).not.toHaveAttribute('style');
+    expect(layer('right')).toHaveStyle({ opacity: 1 });
+    act(() => setPointerLockElement(null));
+    expect(layer('dim')).toBeNull();
+    act(() => setPointerLockElement(canvas));
+    expect(layer('dim')).not.toHaveAttribute('style');
+    act(() => hit(60, right));
+    expect(document.querySelector('.health-border')).toHaveStyle({ opacity: 0.5 });
+    act(() => hit(15, right));
+    expect(document.querySelector('.health-border')).toHaveStyle({ opacity: 0.8 });
+    act(() => setPointerLockElement(null));
+    fireEvent.click(screen.getByRole('button', { name: 'Restart' }));
+    expect(useAppStore.getState().damageDirection).toBeUndefined();
+    act(() => setPointerLockElement(canvas));
+    expect(layer('right')).not.toHaveAttribute('style');
+    expect(document.querySelector('.health-border')).toHaveStyle({ opacity: 0 });
+  });
+
+  it('lets a stronger side cue keep fading through a nearly frontal hit', () => {
+    vi.useFakeTimers();
+    const { container } = render(
+      <>
+        <style>{'[data-hit] { opacity: 0 }'}</style>
+        <App />
+      </>,
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Enter Arena' }));
+    act(() => setPointerLockElement(screen.getByTestId('game-viewport')));
+    const hit = useAppStore.getState().applyDamage;
+    const right = container.querySelector('[data-hit="right"]');
+    act(() => hit(5, { front: 0.475, right: 0.88 }));
+    expect(right).toHaveStyle({ opacity: 0.88 });
+    act(() => vi.advanceTimersByTime(170));
+    expect(right).not.toHaveAttribute('style');
+    const fade = container.querySelector('style')!;
+    fade.textContent = '[data-hit="right"] { opacity: 0.82 }';
+    act(() => hit(5, { front: 1, right: 0.02 }));
+    expect(right).toHaveStyle({ opacity: 0.82 });
+    expect(container.querySelector('[data-hit="front"]')).toHaveStyle({ opacity: 1 });
+    act(() => hit(5, { front: 0, right: 1 }));
+    expect(right).toHaveStyle({ opacity: 1 });
+  });
+
   it('shows critical health only at five or lower and clears it on restart', () => {
     render(<App />);
     fireEvent.click(screen.getByRole('button', { name: 'Enter Arena' }));
@@ -568,13 +636,26 @@ describe('App navigation', () => {
     const canvas = screen.getByTestId('game-viewport');
     act(() => setPointerLockElement(canvas));
 
-    act(() => useAppStore.getState().applyDamage(100));
+    const hit = useAppStore.getState().applyDamage;
+    act(() => hit(90));
+    act(() => {
+      hit(5, { front: 1, right: 0 });
+      hit(5, { front: 0, right: -1 });
+    });
     expect(canvas).toHaveAttribute('data-active', 'false');
     expect(canvas).toHaveAttribute('data-life-state', 'dying');
     expect(screen.getByTestId('death-fade')).toBeInTheDocument();
     expect(screen.queryByTestId('critical-health-effect')).not.toBeInTheDocument();
 
-    act(() => vi.advanceTimersByTime(DEATH_SEQUENCE_MS));
+    expect(document.querySelector('.health-border')).not.toBeVisible();
+    const cues = ['dim', 'front', 'left'].map((side) =>
+      document.querySelector(`[data-hit="${side}"]`),
+    );
+    for (const cue of cues) expect(cue).toHaveStyle({ opacity: 1 });
+    act(() => vi.advanceTimersByTime(150));
+    for (const cue of cues) expect(cue).not.toHaveAttribute('style');
+    act(() => vi.advanceTimersByTime(DEATH_SEQUENCE_MS - 150));
+    expect(document.querySelector('[data-hit]')).toBeNull();
     expect(screen.getByRole('dialog', { name: 'You Went Down' })).toBeInTheDocument();
     expect(canvas).toHaveAttribute('data-life-state', 'dead');
 

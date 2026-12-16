@@ -20,7 +20,11 @@ shows touch controls instead. Touch play starts without pointer lock.
   follows one finger until it lifts or loses capture. Jump and Pause have their own buttons.
 
 Aiming skips the first 10 CSS pixels of drift, then follows small corrections in any direction
-through release. Neither pad has a time limit or repeats its action while held.
+through release. Swipe faster horizontally for a quicker turn. Drag to either side of the
+virtual aim stick and hold at its outer edge to keep turning. Its horizontal reach is capped
+at 120 CSS pixels and shortens near either edge of the aiming area.
+Ease back to stop the turn and make small corrections. Neither pad has a time limit or
+repeats its action while held.
 Cancellation, lost capture, focus loss, hiding the tab,
 pause and restart discard pending gestures. With either pad focused, use Enter or Space for its tap action.
 
@@ -61,9 +65,14 @@ encounter and resume the selected control mode for a fresh run.
 
 The player starts each run with 100 health. The health module immediately left of ammunition is
 green above 60 health, amber from 31 through 60, red from 1 through 30, and disabled at zero. Damage
-briefly pulses the module. While the player is alive at 1 through 5 health, a red edge vignette warns
-of critical health. At zero health, movement, look, firing, and reload stop during a roughly
-one-second camera drop and fade. The defeat screen then offers **Retry**, which restores a fresh run
+briefly pulses the module, dims the view and shades the edges red toward the attacker. The top
+means ahead and the bottom means behind. The shading is subtler on desktop. Reduced motion
+keeps the directional shading without dimming the view.
+
+Below half health, a faint red border grows stronger as health drops, reaching full strength
+at 5 health. At zero, the border disappears and movement, look, firing, and reload stop. The final
+hit cue fades during the roughly one-second camera drop and fade to black. The defeat screen
+then offers **Retry**, which restores a fresh run
 and resumes the selected control mode, or **Return to Main Menu**.
 
 The shotgun starts each run with 10 rounds. Each valid shot consumes one round, and firing is
@@ -95,7 +104,7 @@ Zombies follow you around cover and into corners at subtly varied speeds with st
 They yield to one another and stop running while they wait for an opening. Each attacks when it
 faces the player within the 0.80-unit bite range and has a clear line of sight. It resumes pursuit
 if you leave bite range or break sight. A valid bite lands after a 240-millisecond windup, deals 5
-damage, produces a brief subtle red burst, and begins a 1.25-second cooldown. Leaving range or the
+damage, triggers the directional cue, and begins a 1.25-second cooldown. Leaving range or the
 zombie's facing cone, breaking line of sight, or ending active play cancels a pending hit. Each
 zombie independently reacts to shotgun hits and stops moving and colliding when killed. Arena
 lights hit from at most 18 units away visibly break, stop illuminating the arena, and play their

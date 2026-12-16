@@ -6,33 +6,9 @@ import {
   useRapier,
   type RapierRigidBody,
 } from '@react-three/rapier';
-import {
-  useCallback,
-  useEffect,
-  useLayoutEffect,
-  useMemo,
-  useRef,
-  useState,
-  type MutableRefObject,
-} from 'react';
-import {
-  AnimationMixer,
-  BufferAttribute,
-  Group,
-  Mesh,
-  Points,
-  PointsMaterial,
-  Vector3,
-} from 'three';
-import {
-  BITE_BURST_CAMERA_DISTANCE,
-  BITE_PARTICLE_COUNT,
-  BITE_PARTICLE_SIZE,
-  biteBurstOpacity,
-  createBiteBurst,
-  isBiteBurstComplete,
-  type BiteBurst,
-} from '../game/biteParticles';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { AnimationMixer, Group, Mesh, Vector3 } from 'three';
+import { damageDirection, type PlayerDamageHandler } from '../game/playerHealth';
 import type { ShotImpactBatchHandler } from '../game/impacts';
 import {
   ZOMBIE_COLLIDER_RADIUS,
@@ -83,79 +59,13 @@ const MODEL_FLOOR_OFFSET = 0.16;
 const COLLIDER_HALF_HEIGHT = 0.6;
 const COLLIDER_RADIUS = ZOMBIE_COLLIDER_RADIUS;
 const COLLIDER_CENTER_Y = COLLIDER_HALF_HEIGHT + COLLIDER_RADIUS;
-const biteDirection = new Vector3();
+const cameraForward = new Vector3();
 
 const animationForMode = (mode: ZombieBehaviorMode): ZombieAnimation => {
   if (mode === 'chase') return 'run';
   if (mode === 'dead') return 'dying';
   return mode;
 };
-
-function BiteBurstEffect({
-  active,
-  burstRef,
-}: {
-  active: boolean;
-  burstRef: MutableRefObject<BiteBurst | null>;
-}) {
-  const elapsedRef = useRef(0);
-  const renderedBurstIdRef = useRef<number | null>(null);
-  const pointsRef = useRef<Points>(null);
-  const positionAttributeRef = useRef<BufferAttribute>(null);
-  const materialRef = useRef<PointsMaterial>(null);
-  const positions = useMemo(() => new Float32Array(BITE_PARTICLE_COUNT * 3), []);
-
-  useFrame((_, delta) => {
-    const burst = burstRef.current;
-    const points = pointsRef.current;
-    if (!burst || !points) return;
-    if (renderedBurstIdRef.current !== burst.id) {
-      renderedBurstIdRef.current = burst.id;
-      elapsedRef.current = 0;
-      points.position.set(burst.origin.x, burst.origin.y, burst.origin.z);
-      points.visible = true;
-    }
-    if (!active || !Number.isFinite(delta) || delta <= 0) return;
-    elapsedRef.current += delta;
-    if (isBiteBurstComplete(elapsedRef.current)) {
-      points.visible = false;
-      if (burstRef.current?.id === burst.id) burstRef.current = null;
-      return;
-    }
-
-    const elapsed = elapsedRef.current;
-    burst.particles.forEach(({ velocity }, index) => {
-      const positionIndex = index * 3;
-      positions[positionIndex] = velocity[0] * elapsed;
-      positions[positionIndex + 1] = velocity[1] * elapsed;
-      positions[positionIndex + 2] = velocity[2] * elapsed;
-    });
-    if (positionAttributeRef.current) positionAttributeRef.current.needsUpdate = true;
-    if (materialRef.current) materialRef.current.opacity = biteBurstOpacity(elapsed);
-  });
-
-  return (
-    <points ref={pointsRef} visible={false} raycast={() => null}>
-      <bufferGeometry>
-        <bufferAttribute
-          ref={positionAttributeRef}
-          attach="attributes-position"
-          args={[positions, 3]}
-        />
-      </bufferGeometry>
-      <pointsMaterial
-        ref={materialRef}
-        color="#c91f28"
-        opacity={0.78}
-        size={BITE_PARTICLE_SIZE}
-        sizeAttenuation
-        transparent
-        depthTest={false}
-        depthWrite={false}
-      />
-    </points>
-  );
-}
 
 function ZombieActor({
   active,
@@ -169,7 +79,7 @@ function ZombieActor({
   pack: ZombiePack;
   playerAlive: boolean;
   spawn: TrainingZombieSpawn;
-  onPlayerDamage: (damage: number) => void;
+  onPlayerDamage: PlayerDamageHandler;
   onRemoved: () => void;
 }) {
   const bodyRef = useRef<RapierRigidBody>(null);
@@ -184,8 +94,6 @@ function ZombieActor({
   const behaviorRef = useRef<ZombieBehaviorState>(createZombieBehaviorState());
   const removedRef = useRef(false);
   const pelletDistancesRef = useRef<number[]>([]);
-  const nextBiteBurstIdRef = useRef(1);
-  const biteBurstRef = useRef<BiteBurst | null>(null);
   const [motionVariation] = useState(createZombieMotionVariation);
   const [applyInitialWalkPhase] = useState(() =>
     createInitialZombieWalkPhaseApplier(motionVariation.walkPhase),
@@ -254,14 +162,13 @@ function ZombieActor({
         !zombieRef.current.dead &&
         behaviorRef.current.mode === 'attack',
       applyDamage: (damage) => {
-        onPlayerDamage(damage);
+        camera.getWorldDirection(cameraForward);
+        const attacker = bodyRef.current?.translation();
+        onPlayerDamage(
+          damage,
+          attacker && damageDirection(camera.position, cameraForward, attacker),
+        );
         pose.struckPlayer();
-        camera.getWorldDirection(biteDirection);
-        biteBurstRef.current = createBiteBurst(nextBiteBurstIdRef.current++, {
-          x: camera.position.x + biteDirection.x * BITE_BURST_CAMERA_DISTANCE,
-          y: camera.position.y + biteDirection.y * BITE_BURST_CAMERA_DISTANCE,
-          z: camera.position.z + biteDirection.z * BITE_BURST_CAMERA_DISTANCE,
-        });
       },
     });
     attackControllerRef.current = attackController;
@@ -530,7 +437,6 @@ function ZombieActor({
       </RigidBody>
       <ZombieFootContact model={model} active={active} />
       <ImpactParticles pool={bloodPool} active={active} clear={!playerAlive} />
-      <BiteBurstEffect active={active} burstRef={biteBurstRef} />
     </>
   );
 }
@@ -621,7 +527,7 @@ export function Zombie({
   pack: ZombiePack;
   playerAlive: boolean;
   spawn: TrainingZombieSpawn;
-  onPlayerDamage: (damage: number) => void;
+  onPlayerDamage: PlayerDamageHandler;
   onRemoved: () => void;
 }) {
   const [present, setPresent] = useState(true);
