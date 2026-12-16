@@ -289,6 +289,26 @@ describe('MobileControls', () => {
     },
   );
 
+  it.each([-1, 1])('keeps diagonal corrections precise near edge %i', (sign) => {
+    const { input, look, trigger } = setup();
+    const start = { ...contact, clientX: sign === 1 ? 300 : 20 };
+    for (const vertical of [-1, 1]) {
+      const diagonal = {
+        ...start,
+        clientX: start.clientX + sign * 8,
+        clientY: start.clientY + vertical * 8,
+      };
+      fireEvent.pointerDown(look, start);
+      fireEvent.pointerMove(look, diagonal);
+      const [x, y] = input.consumeLook();
+      expect(sign * x).toBeCloseTo(8 - 10 / Math.SQRT2);
+      expect(vertical * y).toBeCloseTo(8 - 10 / Math.SQRT2);
+      expect(input.consumeLook(1 / 60)).toEqual([0, 0]);
+      fireEvent.pointerUp(look, diagonal);
+    }
+    expect(trigger).toHaveBeenCalledTimes(2);
+  });
+
   it('never drifts after retouch, small corrections or capture loss near the rim', () => {
     const { input, look, trigger } = setup();
     const edge = { ...contact, clientX: 318 };

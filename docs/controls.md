@@ -20,9 +20,11 @@ shows touch controls instead. Touch play starts without pointer lock.
   follows one finger until it lifts or loses capture. Jump and Pause have their own buttons.
 
 Aiming skips the first 10 CSS pixels of drift, then follows small corrections in any direction
-through release. Swipe faster horizontally for a quicker turn. Drag far enough to either side
-and hold to keep turning. The distance needed is shorter near the screen edge. Ease back to
-stop the turn and make small corrections. Neither pad has a time limit or repeats its action while held.
+through release. Swipe faster horizontally for a quicker turn. Drag to either side of the
+virtual aim stick and hold at its outer edge to keep turning. Its horizontal reach is capped
+at 120 CSS pixels and shortens when you start near the screen edge.
+Ease back to stop the turn and make small corrections. Neither pad has a time limit or
+repeats its action while held.
 Cancellation, lost capture, focus loss, hiding the tab,
 pause and restart discard pending gestures. With either pad focused, use Enter or Space for its tap action.
 

@@ -7,10 +7,9 @@ import {
   type PointerEvent as ReactPointerEvent,
 } from 'react';
 import type { TouchInputState } from '../game/input';
-import { EdgeTurn, swipeGain } from '../game/touchAim';
+import { AIM_JITTER_PX, EdgeTurn, swipeGain } from '../game/touchAim';
 import type { WeaponState } from '../game/shooting';
 
-const AIM_JITTER_PX = 10;
 // Filter small shifts on an off-center tap without requiring a full aim drag to move.
 const STICK_JITTER_PX = 3;
 

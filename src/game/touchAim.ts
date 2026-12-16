@@ -1,5 +1,5 @@
 // Distances are CSS pixels, independent of the canvas resolution.
-const MIN_TURN_TRAVEL = 4;
+export const AIM_JITTER_PX = 10;
 const FULL_TRAVEL = 120;
 const TURN_BAND = 20;
 const EDGE_INSET = 12;
@@ -47,7 +47,7 @@ export class EdgeTurn {
       const travel = x - this.origin;
       const room = travel > 0 ? this.right - this.origin : this.origin - this.left;
       const start = Math.max(
-        MIN_TURN_TRAVEL,
+        AIM_JITTER_PX,
         Math.min(FULL_TRAVEL, room - EDGE_INSET) - TURN_BAND,
       );
       this.offset = Math.sign(travel) * Math.max(0, Math.abs(travel) - start);
