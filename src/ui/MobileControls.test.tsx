@@ -263,25 +263,28 @@ describe('MobileControls', () => {
         ...contact,
         clientX: sign === 1 ? 320 - inset : inset,
       });
-      const hold = () => {
-        fireEvent.pointerMove(look, point(4));
+      const move = (inset: number) => {
+        fireEvent.pointerMove(look, point(inset));
         input.consumeLook();
-        expect(sign * input.consumeLook(1 / 60)[0]).toBeGreaterThan(0);
+        return sign * input.consumeLook(1 / 60)[0];
       };
-      fireEvent.pointerDown(look, point(64));
-      hold();
-      fireEvent.pointerMove(look, point(24));
-      expect(input.consumeLook(1 / 60)).toEqual([0, 0]);
-      hold();
-      fireEvent.pointerUp(look, point(4));
-      expect(input.consumeLook(1 / 60)).toEqual([0, 0]);
-
-      fireEvent.pointerDown(look, point(20));
-      fireEvent.pointerMove(look, point(10));
-      expect(input.consumeLook(1 / 60)).toEqual([0, 0]);
-      hold();
-      fireEvent.pointerUp(look, point(4));
-      expect(input.consumeLook(1 / 60)).toEqual([0, 0]);
+      for (const start of [64, 20]) {
+        fireEvent.pointerDown(look, point(start));
+        fireEvent.pointerMove(look, point(start - 10));
+        expect(input.consumeLook(1 / 60)).toEqual([0, 0]);
+        expect(move(4)).toBeGreaterThan(0);
+        expect(move(24)).toBeCloseTo(0);
+        const rate = move(4);
+        expect(rate).toBeGreaterThan(0);
+        for (const splitBrake of [false, true, false]) {
+          if (splitBrake) move(22);
+          expect(move(24)).toBeCloseTo(0);
+          expect(move(21)).toBeCloseTo(0);
+          expect(move(4)).toBeCloseTo(rate);
+        }
+        fireEvent.pointerUp(look, point(4));
+        expect(input.consumeLook(1 / 60)).toEqual([0, 0]);
+      }
       expect(trigger).toHaveBeenCalledTimes(2);
     },
   );
