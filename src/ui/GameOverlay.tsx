@@ -1,3 +1,5 @@
+import { useState } from 'react';
+import { initialBoss, type BossStatus } from '../game/cisternBoss';
 import { APP_VERSION } from '../game/constants';
 import type { EncounterCountdown } from '../game/encounter';
 import {
@@ -8,6 +10,9 @@ import {
 } from '../game/playerHealth';
 import { MAGAZINE_CAPACITY, type WeaponState } from '../game/shooting';
 import { ARENA_TARGETS } from '../game/targets';
+import type { Stage } from '../game/store';
+import { TRAINING_ZOMBIE_SPAWNS } from '../game/zombie';
+import { InvertYSetting } from './Menu';
 import { DamageFeedback } from './DamageFeedback';
 import { TOUCH_CONTROLS } from './touchControls';
 
@@ -39,7 +44,44 @@ export function HealthModule({
   );
 }
 
+export function BossBar({ boss }: { boss: BossStatus }) {
+  const { health, windup, released, hit } = boss;
+  const dead = health === 0;
+  const message = dead
+    ? released
+      ? 'Gate clear'
+      : 'Shoot the yellow switch'
+    : windup
+      ? 'Dodge!'
+      : hit === 'head'
+        ? 'Headshot!'
+        : released
+          ? 'On the loose'
+          : 'Yellow switch opens gate';
+  return (
+    <section aria-label="Boss" className={windup ? 'boss-bar is-winding-up' : 'boss-bar'}>
+      <div>
+        <strong>The Dredger</strong>
+        <span role="status">{message}</span>
+      </div>
+      <div
+        className="boss-track"
+        role="meter"
+        aria-label="The Dredger"
+        aria-valuemin={0}
+        aria-valuemax={initialBoss.health}
+        aria-valuenow={health}
+      >
+        <i style={{ width: (health / initialBoss.health) * 100 + '%' }} />
+      </div>
+    </section>
+  );
+}
+
 export function GameHud({
+  boss,
+  inLevel = false,
+  hitRevision = 0,
   damageRevision,
   emptyFirePulse,
   encounterCountdown,
@@ -55,25 +97,41 @@ export function GameHud({
   encounterCountdown: EncounterCountdown;
   health: number;
   lifeState: PlayerLifeState;
+  inLevel?: boolean;
+  boss?: BossStatus;
+  hitRevision?: number;
   playing: boolean;
   targetsCleared?: number | null;
   touchControls?: boolean;
   weaponState: WeaponState;
 }) {
+  // The room HUD remounts on resume. Only animate new hits.
+  const [initialHits] = useState({ damageRevision, hitRevision });
   const playerAlive = lifeState === 'alive';
 
   return (
     <>
-      {(playing || lifeState === 'dying') && <DamageFeedback health={health} />}
+      {boss && playing && playerAlive && <BossBar boss={boss} />}
+      {(playing || lifeState === 'dying') && (
+        <DamageFeedback health={health} inLevel={inLevel} />
+      )}
       <div className={playerAlive ? 'hud' : 'hud is-player-down'} aria-hidden="true">
         {(!touchControls || playing) && (
           <div className="crosshair">
             <i />
             <i />
+            {inLevel && hitRevision > initialHits.hitRevision && (
+              <b key={hitRevision} className="hit-confirmation" />
+            )}
           </div>
         )}
-        <span>BOOMSTICK // v{APP_VERSION}</span>
-        <HealthModule damageRevision={damageRevision} health={health} />
+        <span>BOOMSTICK // {inLevel ? 'CISTERN' : `v${APP_VERSION}`}</span>
+        <HealthModule
+          damageRevision={
+            inLevel && damageRevision === initialHits.damageRevision ? 0 : damageRevision
+          }
+          health={health}
+        />
         <span className={weaponState.isReloading ? 'hud-ammo is-reloading' : 'hud-ammo'}>
           {weaponState.ammunition} / {MAGAZINE_CAPACITY}
         </span>
@@ -133,11 +191,13 @@ export function GameHud({
 }
 
 export function DefeatOverlay({
+  inRoom = false,
   lifeState,
   onRetry,
   onMainMenu,
 }: {
   lifeState: PlayerLifeState;
+  inRoom?: boolean;
   onRetry: () => void;
   onMainMenu: () => void;
 }) {
@@ -162,11 +222,13 @@ export function DefeatOverlay({
       aria-labelledby="defeat-title"
     >
       <section className="defeat-panel">
-        <p className="eyebrow">Training terminated</p>
-        <h2 id="defeat-title">You Went Down</h2>
-        <p className="defeat-message">Stand up. Load in. Try again.</p>
+        <p className="eyebrow">{inRoom ? 'The Dredger wins' : 'Back to boot camp'}</p>
+        <h2 id="defeat-title">{inRoom ? 'Fish food.' : 'You Went Down'}</h2>
+        <p className="defeat-message">
+          {inRoom ? 'Shoot first. Open the gate later.' : 'Stand up. Load in. Try again.'}
+        </p>
         <button className="button button-primary" autoFocus onClick={onRetry}>
-          Retry
+          {inRoom ? 'Retry Level 1' : 'Retry'}
         </button>
         <button className="button" onClick={onMainMenu}>
           Return to Main Menu
@@ -197,7 +259,7 @@ export function EntryPrompt({
 
   return (
     <section className="entry-prompt" aria-labelledby="entry-title">
-      <p id="entry-title">Enter Arena</p>
+      <p id="entry-title">Lock and load.</p>
       <span className="entry-instruction">
         {touchControls
           ? 'Drag on the right to aim. Lift or tap to fire at the crosshair.'
@@ -220,12 +282,22 @@ export function EntryPrompt({
 }
 
 export function PauseMenu({
+  stage,
+  invertY,
+  onInvertYChange,
+  sound,
+  onSoundChange,
   error,
   onResume,
   onRestart,
   onMainMenu,
 }: {
   error: string | null;
+  stage: Stage;
+  invertY: boolean;
+  onInvertYChange: (value: boolean) => void;
+  sound: boolean;
+  onSoundChange: (value: boolean) => void;
   onResume: () => void;
   onRestart: () => void;
   onMainMenu: () => void;
@@ -233,14 +305,27 @@ export function PauseMenu({
   return (
     <div className="pause-layer" role="dialog" aria-modal="true" aria-labelledby="pause-title">
       <section className="pause-panel">
-        <p className="eyebrow">Simulation paused</p>
+        <p className="eyebrow">Intermission</p>
         <h2 id="pause-title">Catch your breath.</h2>
+        <div className="pause-settings" role="group" aria-label="Controls">
+          <InvertYSetting invertY={invertY} onInvertYChange={onInvertYChange} />
+          <label className="setting-toggle">
+            <input
+              type="checkbox"
+              checked={sound}
+              onChange={(event) => onSoundChange(event.target.checked)}
+            />
+            <span>Sound</span>
+          </label>
+        </div>
         <button className="button button-primary" autoFocus onClick={onResume}>
           Resume
         </button>
-        <button className="button" onClick={onRestart}>
-          Restart
-        </button>
+        {stage !== 'loading' && (
+          <button className="button" onClick={onRestart}>
+            Restart
+          </button>
+        )}
         <button className="button" onClick={onMainMenu}>
           Return to Main Menu
         </button>
@@ -250,22 +335,69 @@ export function PauseMenu({
   );
 }
 
-export function TrainingComplete({ onRestart }: { onRestart: () => void }) {
+export function TrainingComplete({
+  onBegin,
+  onRestart,
+}: {
+  onBegin: () => void;
+  onRestart: () => void;
+}) {
   return (
     <div
       className="completion-layer"
       role="dialog"
       aria-modal="true"
       aria-labelledby="completion-title"
-      aria-describedby="completion-soon"
+      aria-describedby="completion-question"
     >
       <section className="completion-panel">
-        <h2 id="completion-title">Training Complete</h2>
-        <p id="completion-soon" className="completion-soon">
-          Level 1 coming soon...
+        <p id="completion-title" className="eyebrow">
+          Training Complete
         </p>
-        <button className="button button-primary" autoFocus onClick={onRestart}>
+        <p className="completion-counts">
+          {ARENA_TARGETS.length} targets cleared · {TRAINING_ZOMBIE_SPAWNS.length} zombies down
+        </p>
+        <h2 id="completion-question">Still got shells?</h2>
+        <p className="level-name">Level 1 · The Cistern</p>
+        <button className="button button-primary" autoFocus onClick={onBegin}>
+          Take the plunge
+        </button>
+        <button className="button" onClick={onRestart}>
           Restart Training
+        </button>
+      </section>
+    </div>
+  );
+}
+
+export function LevelComplete({
+  onRestart,
+  onReplay,
+  onMainMenu,
+}: {
+  onRestart: () => void;
+  onReplay: () => void;
+  onMainMenu: () => void;
+}) {
+  return (
+    <div
+      className="completion-layer"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="victory-title"
+    >
+      <section className="completion-panel">
+        <p className="eyebrow">Level 1 · The Cistern</p>
+        <h2 id="victory-title">Consider him sunk.</h2>
+        <p className="level-name">More coming soon</p>
+        <button className="button button-primary" autoFocus onClick={onRestart}>
+          Restart Room
+        </button>
+        <button className="button" onClick={onReplay}>
+          Replay Intro
+        </button>
+        <button className="button" onClick={onMainMenu}>
+          Return to Main Menu
         </button>
       </section>
     </div>

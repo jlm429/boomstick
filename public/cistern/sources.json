@@ -1,0 +1,125 @@
+{
+  "license": "CC0 https://polyhaven.com/license",
+  "textures": [
+    {
+      "source": "https://polyhaven.com/a/medieval_blocks_03",
+      "maps": [
+        [
+          "medieval_blocks_03_color.jpg",
+          "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/medieval_blocks_03/medieval_blocks_03_diff_1k.jpg",
+          "05e4e5292463b7edbde4b4a16bce1b3d"
+        ],
+        [
+          "medieval_blocks_03_normal.jpg",
+          "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/medieval_blocks_03/medieval_blocks_03_nor_gl_1k.jpg",
+          "1372aac76bbc3316292e592e1f38a1b8"
+        ],
+        [
+          "medieval_blocks_03_arm.jpg",
+          "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/medieval_blocks_03/medieval_blocks_03_arm_1k.jpg",
+          "8ee096bab4a681cd60e1e2734514aa44"
+        ]
+      ]
+    },
+    {
+      "source": "https://polyhaven.com/a/cobblestone_floor_001",
+      "maps": [
+        [
+          "cobblestone_floor_001_color.jpg",
+          "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/cobblestone_floor_001/cobblestone_floor_001_diff_1k.jpg",
+          "ce056f65334ad835deef495c35e0b3c4"
+        ],
+        [
+          "cobblestone_floor_001_normal.jpg",
+          "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/cobblestone_floor_001/cobblestone_floor_001_nor_gl_1k.jpg",
+          "3e3bf070a31166ef8c55f9bea4cc8688"
+        ],
+        [
+          "cobblestone_floor_001_arm.jpg",
+          "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/cobblestone_floor_001/cobblestone_floor_001_arm_1k.jpg",
+          "5b3a53f55f25ac910e3ad3e8cf9fee2c"
+        ]
+      ]
+    },
+    {
+      "source": "https://polyhaven.com/a/rusty_metal_02",
+      "maps": [
+        [
+          "rusty_metal_02_color.jpg",
+          "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/rusty_metal_02/rusty_metal_02_diff_1k.jpg",
+          "476bff9959bc727bd4b83c0a9ac4aeaa"
+        ],
+        [
+          "rusty_metal_02_normal.jpg",
+          "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/rusty_metal_02/rusty_metal_02_nor_gl_1k.jpg",
+          "8d6dc7e26f2708ec59e2a739711c612b"
+        ],
+        [
+          "rusty_metal_02_arm.jpg",
+          "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/rusty_metal_02/rusty_metal_02_arm_1k.jpg",
+          "888da78afd9bfc9fd3dafbbf2a5b8134"
+        ]
+      ]
+    },
+    {
+      "source": "https://polyhaven.com/a/weathered_peeling_timber",
+      "maps": [
+        [
+          "weathered_peeling_timber_color.jpg",
+          "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/weathered_peeling_timber/weathered_peeling_timber_diff_1k.jpg",
+          "f121813ceb13db1627db54793221dabc"
+        ],
+        [
+          "weathered_peeling_timber_normal.jpg",
+          "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/weathered_peeling_timber/weathered_peeling_timber_nor_gl_1k.jpg",
+          "18b15e1ef41f4b3c49440d68d42f68af"
+        ],
+        [
+          "weathered_peeling_timber_arm.jpg",
+          "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/weathered_peeling_timber/weathered_peeling_timber_arm_1k.jpg",
+          "b8085917a9af4b682a4f21471bc90b9e"
+        ]
+      ]
+    },
+    {
+      "source": "https://polyhaven.com/a/rock_face_03",
+      "maps": [
+        [
+          "rock_face_03_color.jpg",
+          "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/rock_face_03/rock_face_03_diff_1k.jpg",
+          "e4c34abb1aad5befe12754fad507147a"
+        ],
+        [
+          "rock_face_03_normal.jpg",
+          "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/rock_face_03/rock_face_03_nor_gl_1k.jpg",
+          "cbd30858439ece391480c5e67e09de89"
+        ],
+        [
+          "rock_face_03_arm.jpg",
+          "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/rock_face_03/rock_face_03_arm_1k.jpg",
+          "351c58daba868568fb5a191194aa5302"
+        ]
+      ]
+    },
+    {
+      "source": "https://polyhaven.com/a/moss_wood",
+      "maps": [
+        [
+          "moss_wood_color.jpg",
+          "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/moss_wood/moss_wood_diff_1k.jpg",
+          "3de94c0b72a86b272335c3726dfc705b"
+        ],
+        [
+          "moss_wood_normal.jpg",
+          "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/moss_wood/moss_wood_nor_gl_1k.jpg",
+          "194a920f2dacf9d2a09342a32bd0dd0b"
+        ],
+        [
+          "moss_wood_arm.jpg",
+          "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/moss_wood/moss_wood_arm_1k.jpg",
+          "f9e4955aea3512a6132ef1882c8d6e11"
+        ]
+      ]
+    }
+  ]
+}

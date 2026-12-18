@@ -7,7 +7,7 @@ npm install
 npm run dev
 ```
 
-Use `npm test` for the automated suite. Before a pull request, run lint, typecheck, formatting verification, and build as listed in the README. The prototype is intentionally limited to one local arena with target training and zombie combat.
+Use `npm test` for the automated suite. Before a pull request, run lint, typecheck, formatting verification, and build as listed in the README. Play through target training and zombie combat to check the transition to Level 1. Verify mouse capture through the descent, pause settings, wet and dry footsteps, hits through the bars, both orders of the gate switch and boss kill, dodging, defeat, room restart and return to training.
 
 Inspect both `npm run dev` and `npm run preview` in a real browser. Verify the daylight, weathered ground, concrete perimeter, steel gateway, and supported targets before testing
 pointer lock, mouse look, movement, firing, reload, target health meters, range and face-accuracy damage scaling, target
@@ -56,6 +56,6 @@ Check that pause, death, restart, and menu return do not replay stale sounds.
 Development builds expose quiet live state at `window.__BOOMSTICK_DIAGNOSTICS__`, including Canvas
 size, WebGL state, frame count, camera, Rapier readiness, player position, pressed controls, and the
 latest successful shot direction, renderer workload, and physics object counts.
-Diagnostics are excluded from production builds. Automated or headless
-pointer-lock simulation is useful for state coverage, but it does not replace hands-on browser
-verification.
+Diagnostics are excluded from production builds. The Cistern reports its own camera and has no
+Rapier bodies. For automation, follow the [pointer lock precautions](../.agents/skills/testing/SKILL.md)
+before loading the game. Reserve native capture for hands-on browser verification.

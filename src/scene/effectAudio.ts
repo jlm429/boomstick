@@ -57,6 +57,23 @@ export class EffectAudio {
     }
   }
 
+  async loadLevelClip(url: string, signal: AbortSignal) {
+    const context = this.context;
+    if (!context) return;
+    try {
+      const response = await this.fetchAsset(url, { signal });
+      if (!response.ok) throw new Error('Audio fetch failed');
+      const buffer = await context.decodeAudioData(await response.arrayBuffer());
+      if (!signal.aborted && context === this.context) return buffer;
+    } catch {
+      if (!signal.aborted && context === this.context) this.reportError();
+    }
+  }
+
+  get activeContext() {
+    return this.enabled && this.context?.state === 'running' ? this.context : null;
+  }
+
   setEnabled(enabled: boolean) {
     this.enabled = enabled;
     if (!enabled) this.stopAll();

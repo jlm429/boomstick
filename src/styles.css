@@ -505,7 +505,7 @@ h2 {
   left: 3px;
   top: 11px;
 }
-.crosshair i:last-child {
+.crosshair i:last-of-type {
   width: 1px;
   height: 18px;
   top: 3px;
@@ -554,6 +554,47 @@ h2 {
 .damage-feedback [data-hit]:not([data-hit='dim']) {
   background: radial-gradient(ellipse var(--impact), #e52b19ad, #ba100952 40%, transparent);
 }
+/* Keep the center neutral so a punch never paints the boss red. */
+.room-damage [data-hit='dim'] {
+  background: radial-gradient(ellipse, #0905053b 24%, #13050380 75%, #170402ab);
+  box-shadow: inset 0 0 2.2rem #e63f20;
+}
+.room-damage [data-hit]:not([data-hit='dim']) {
+  background: radial-gradient(ellipse var(--impact), #ff431ee0, transparent 55%);
+}
+.player-impact {
+  position: absolute;
+  z-index: 4;
+  left: 50%;
+  top: calc(50% + clamp(1.4rem, 8dvh, 4rem));
+  transform: translateX(-50%);
+  pointer-events: none;
+  color: #fff4e0;
+  background: #8a1a0ef5;
+  border-inline: 3px solid #ff6739;
+  padding: 0.24em 0.72em;
+  font-size: clamp(0.92rem, 3dvh, 1.35rem);
+  font-weight: 900;
+  font-style: italic;
+  line-height: 1.15;
+  text-transform: uppercase;
+  white-space: nowrap;
+  box-shadow: 0 2px 8px #0008;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .player-impact {
+    animation: impact-fade 850ms ease-out forwards;
+  }
+  @keyframes impact-fade {
+    0%,
+    70% {
+      opacity: 1;
+    }
+    100% {
+      opacity: 0;
+    }
+  }
+}
 .death-layer {
   position: absolute;
   z-index: 5;
@@ -599,6 +640,7 @@ h2 {
   line-height: 0.9;
 }
 .defeat-message {
+  text-wrap: balance;
   margin: 0 0 2rem;
   color: #a99385;
   font-size: 0.82rem;
@@ -630,16 +672,31 @@ h2 {
   backdrop-filter: blur(8px);
 }
 .pause-panel {
-  width: min(100%, 360px);
+  width: min(100%, 380px);
   max-height: calc(100dvh - 2rem);
-  padding: 2.5rem;
+  padding: clamp(1rem, 5vmin, 2rem);
   overflow-y: auto;
-  border: 1px solid #8debf65c;
-  background: #081521ed;
+  border: 1px solid #9d431f;
+  background: #120e0bf5;
   box-shadow: 0 24px 70px #000a;
 }
 .pause-panel h2 {
-  margin-bottom: 2rem;
+  margin-bottom: 1rem;
+  font-size: clamp(2rem, 10vmin, 3.4rem);
+}
+.pause-settings {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.35rem;
+  flex-wrap: wrap;
+  border-block: 1px solid #8debf638;
+}
+.pause-settings .setting-toggle {
+  min-height: 44px;
+  margin: 0;
+  gap: 0.4rem;
+  cursor: pointer;
+  font-size: 0.78rem;
 }
 .pause-panel .button {
   display: block;
@@ -665,7 +722,7 @@ h2 {
 .completion-panel {
   width: min(100%, 38rem);
   max-height: calc(100dvh - 2rem);
-  padding: clamp(2rem, 7vw, 4.5rem);
+  padding: clamp(1rem, 6vmin, 3.5rem);
   overflow-y: auto;
   border: 1px solid #e55320;
   background: #0d0a09f2;
@@ -675,22 +732,89 @@ h2 {
     inset 0 0 48px #e84f1624;
   text-align: center;
 }
+.completion-panel .eyebrow {
+  margin: 0;
+  color: #ff8959;
+}
+.completion-counts {
+  color: #d2b9a9;
+  font-size: clamp(0.78rem, 2vw, 0.92rem);
+  margin: 0.65rem 0 clamp(1.4rem, 5vh, 2.7rem);
+}
 .completion-panel h2 {
-  white-space: nowrap;
-  font-size: clamp(1.55rem, 8vw, 3.25rem);
-  line-height: 0.92;
-  letter-spacing: -0.055em;
+  margin: 0;
+  font-size: clamp(1.6rem, 8vw, 3.5rem);
+  line-height: 1;
+  letter-spacing: -0.045em;
   text-transform: none;
 }
-.completion-soon {
-  margin: 2rem 0 2.25rem;
-  color: #b9957d;
-  font-size: clamp(0.85rem, 2vw, 1rem);
-  line-height: 1.5;
+#victory-title {
+  margin-top: 0.4em;
+}
+.level-name {
+  margin: 0.7rem 0 clamp(0.8rem, 3vh, 2rem);
+  color: #f4c8a5;
+  text-transform: uppercase;
+  font-size: 0.85rem;
+  font-weight: 750;
+  letter-spacing: 0.22em;
 }
 .completion-panel .button {
+  display: block;
+  margin: 0.65rem auto 0;
   width: min(100%, 20rem);
-  min-height: 3.5rem;
+}
+.level-loading {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  text-align: center;
+  gap: 0.7rem;
+  background: radial-gradient(ellipse at bottom, #172936, #05090e 70%);
+  font-weight: 700;
+  font-size: clamp(1rem, 4vw, 1.75rem);
+}
+.level-loading span,
+.intro-controls {
+  font-size: 0.78rem;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+.level-loading span {
+  color: #ff8959;
+}
+.intro-controls {
+  position: absolute;
+  top: max(1rem, env(safe-area-inset-top));
+  right: max(1rem, env(safe-area-inset-right));
+  display: flex;
+  gap: 0.5rem;
+}
+.intro-controls span,
+.intro-controls .button {
+  color: #f5eada;
+  background: #080c10c9;
+  border: 1px solid #ffffff47;
+  padding: 0.7rem 1rem;
+}
+@media (max-height: 420px) {
+  .completion-panel {
+    padding: 0.85rem;
+  }
+  .completion-panel h2 {
+    font-size: 2rem;
+  }
+  .completion-counts,
+  .level-name {
+    margin: 0.4rem 0 0.7rem;
+  }
+  .completion-panel .button {
+    min-height: 44px;
+    margin-top: 0.4rem;
+    padding-block: 0.5rem;
+  }
 }
 .entry-prompt {
   position: absolute;
@@ -967,7 +1091,7 @@ h2 {
 .has-touch-controls .crosshair i:first-child {
   height: 2px;
 }
-.has-touch-controls .crosshair i:last-child {
+.has-touch-controls .crosshair i:last-of-type {
   width: 2px;
 }
 .has-touch-controls .hud {
@@ -1092,6 +1216,16 @@ h2 {
     margin-bottom: 0.85rem;
     font-size: clamp(2rem, 11vh, 3rem);
   }
+  .pause-panel {
+    width: min(100%, 30rem);
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 0.55rem;
+  }
+  .pause-panel :is(.eyebrow, h2, .pause-settings, .pause-error),
+  .pause-panel .button:last-of-type:nth-of-type(odd) {
+    grid-column: 1 / -1;
+  }
   .pause-panel .button {
     min-height: 2.55rem;
     margin-top: 0.45rem;
@@ -1105,5 +1239,125 @@ h2 {
   .screen-shell {
     align-items: start;
     overflow-y: auto;
+  }
+}
+
+.hit-confirmation {
+  position: absolute;
+  inset: 0;
+  border: 2px solid #ffab58;
+  border-radius: 50%;
+  animation: hit-confirmation 240ms ease-out forwards;
+}
+@keyframes hit-confirmation {
+  to {
+    opacity: 0;
+  }
+}
+
+.completion-panel,
+.pause-panel,
+.defeat-panel {
+  border-top: 3px solid #ff652c;
+  background-image: linear-gradient(135deg, #fc542314, transparent 50%);
+}
+.completion-panel,
+.pause-panel,
+.entry-prompt {
+  animation: defeat-panel-in 0.2s ease-out;
+}
+.boss-bar {
+  position: absolute;
+  z-index: 2;
+  pointer-events: none;
+  top: max(1rem, env(safe-area-inset-top));
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(24rem, calc(100% - 1.5rem));
+  color: #fff3e0;
+  padding: 0.5rem 0.7rem 0.58rem;
+  border: 1px solid #ba512c;
+  background: linear-gradient(100deg, #230c08f2, #0b0706eb);
+  box-shadow: 0 3px 12px #0006;
+}
+.boss-bar > div:first-child {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.36rem;
+}
+.boss-bar strong {
+  text-transform: uppercase;
+  font-size: clamp(0.75rem, 2.8vw, 0.97rem);
+  font-style: italic;
+  letter-spacing: -0.03em;
+  font-weight: 900;
+}
+.boss-bar [role='status'] {
+  font-weight: 700;
+  font-size: clamp(0.69rem, 2.65vw, 0.79rem);
+  color: #ffcf69;
+  text-align: right;
+}
+.boss-track {
+  position: relative;
+  margin-top: 0.35rem;
+  height: 0.51rem;
+  background: #45201b;
+}
+.boss-track i {
+  display: block;
+  height: 100%;
+  transition: width 0.13s ease-out;
+  background: linear-gradient(90deg, #be2615, #ff6026);
+}
+.boss-track::after {
+  position: absolute;
+  inset: 0;
+  content: '';
+  background: repeating-linear-gradient(
+    90deg,
+    transparent 0 calc(100% / 6 - 2px),
+    #230c08 calc(100% / 6 - 2px) calc(100% / 6)
+  );
+}
+.boss-bar.is-winding-up {
+  background: #9a1a0af5;
+  border-color: #ffbb57;
+}
+.boss-bar.is-winding-up [role='status'] {
+  text-transform: uppercase;
+  color: white;
+  letter-spacing: 0.14em;
+}
+.has-touch-controls .boss-bar {
+  top: calc(max(0.75rem, env(safe-area-inset-top)) + 3.35rem);
+  padding: 0.34rem 0.5rem 0.42rem;
+}
+.has-touch-controls:has(.boss-bar) .hud-reload-reminder {
+  top: auto;
+  bottom: min(27%, calc(50% - 5.75rem));
+  left: 50%;
+  right: auto;
+  transform: translateX(-50%);
+  width: max-content;
+}
+@media (min-width: 750px) {
+  .has-touch-controls .boss-bar {
+    width: min(22rem, 42vw);
+    left: clamp(50%, 28rem, 57%);
+    top: max(0.75rem, env(safe-area-inset-top));
+  }
+}
+@media (max-height: 420px) {
+  .defeat-panel {
+    padding: 1rem 1.4rem;
+  }
+  .defeat-panel h2 {
+    font-size: 2.6rem;
+    margin-bottom: 0.7rem;
+  }
+  .defeat-message {
+    margin-bottom: 1rem;
   }
 }

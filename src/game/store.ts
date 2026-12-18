@@ -16,12 +16,16 @@ export type AppPhase =
   | 'paused'
   | 'dying'
   | 'defeated'
-  | 'training-complete';
+  | 'training-complete'
+  | 'level-complete';
+
+export type Stage = 'training' | 'loading' | 'intro' | 'room' | 'failed';
 
 export type ControlMode = 'desktop' | 'touch' | null;
 
 type AppState = {
   phase: AppPhase;
+  stage: Stage;
   controlMode: ControlMode;
   hasPointerLock: boolean;
   pointerLockError: string | null;
@@ -38,11 +42,17 @@ type AppState = {
   beginTouchPlay: () => void;
   pauseTouchPlay: () => void;
   completeTraining: () => void;
+  completeLevel: () => void;
   applyDamage: PlayerDamageHandler;
   restoreHealth: (health: number) => void;
   resetHealth: () => void;
   finishDying: () => void;
-  restart: () => void;
+  beginLevelOne: () => void;
+  levelReady: () => void;
+  enterRoom: () => void;
+  failLevel: () => void;
+  pause: () => void;
+  restart: (replayIntro?: boolean) => void;
   handlePointerLockChange: (hasPointerLock: boolean) => void;
   handlePointerLockError: () => void;
 };
@@ -53,7 +63,8 @@ export const isArenaPhase = (phase: AppPhase) =>
   phase === 'paused' ||
   phase === 'dying' ||
   phase === 'defeated' ||
-  phase === 'training-complete';
+  phase === 'training-complete' ||
+  phase === 'level-complete';
 
 export const isValidAppState = ({
   phase,
@@ -85,6 +96,7 @@ const freshPlayerState = {
 
 export const useAppStore = create<AppState>((set) => ({
   phase: 'main-menu',
+  stage: 'training',
   controlMode: null,
   hasPointerLock: false,
   pointerLockError: null,
@@ -93,6 +105,7 @@ export const useAppStore = create<AppState>((set) => ({
   startGame: () =>
     set((state) => ({
       phase: 'arena-entry',
+      stage: 'training',
       controlMode: null,
       hasPointerLock: false,
       pointerLockError: null,
@@ -118,6 +131,7 @@ export const useAppStore = create<AppState>((set) => ({
   showMainMenu: () =>
     set({
       phase: 'main-menu',
+      stage: 'training',
       controlMode: null,
       hasPointerLock: false,
       pointerLockError: null,
@@ -138,6 +152,7 @@ export const useAppStore = create<AppState>((set) => ({
     set((state) =>
       isArenaPhase(state.phase) &&
       state.phase !== 'training-complete' &&
+      state.phase !== 'level-complete' &&
       state.lifeState === 'alive'
         ? {
             phase: 'playing',
@@ -158,7 +173,7 @@ export const useAppStore = create<AppState>((set) => ({
     ),
   completeTraining: () =>
     set((state) =>
-      state.phase === 'playing' && state.lifeState === 'alive'
+      state.stage === 'training' && state.phase === 'playing' && state.lifeState === 'alive'
         ? {
             phase: 'training-complete',
             controlMode: null,
@@ -200,11 +215,62 @@ export const useAppStore = create<AppState>((set) => ({
           }
         : state,
     ),
-  restart: () =>
+  beginLevelOne: () =>
+    set((state) =>
+      state.phase === 'training-complete'
+        ? {
+            stage: 'loading',
+            phase: 'arena-entry',
+            runId: state.runId + 1,
+            ...freshPlayerState,
+          }
+        : state,
+    ),
+  levelReady: () => set((state) => (state.stage === 'loading' ? { stage: 'intro' } : state)),
+  enterRoom: () =>
+    set((state) =>
+      state.stage === 'intro' && canPlayerAct(state) ? { stage: 'room' } : state,
+    ),
+  completeLevel: () =>
+    set((state) =>
+      state.stage === 'room' && canPlayerAct(state)
+        ? {
+            phase: 'level-complete',
+            controlMode: null,
+            hasPointerLock: false,
+            pointerLockError: null,
+          }
+        : state,
+    ),
+  failLevel: () =>
+    set((state) =>
+      state.stage !== 'training'
+        ? {
+            stage: 'failed',
+            phase: 'paused',
+            hasPointerLock: false,
+            controlMode: null,
+            pointerLockError: null,
+          }
+        : state,
+    ),
+  pause: () =>
+    set((state) =>
+      state.phase === 'playing' || (state.stage !== 'training' && state.phase === 'arena-entry')
+        ? { phase: 'paused', hasPointerLock: false }
+        : state,
+    ),
+  restart: (replayIntro = false) =>
     set((state) =>
       isArenaPhase(state.phase)
         ? {
             phase: 'arena-entry',
+            stage:
+              state.stage === 'failed'
+                ? 'loading'
+                : replayIntro && state.stage === 'room'
+                  ? 'intro'
+                  : state.stage,
             controlMode: null,
             hasPointerLock: false,
             pointerLockError: null,
@@ -218,7 +284,12 @@ export const useAppStore = create<AppState>((set) => ({
       if (!isArenaPhase(state.phase)) {
         return { controlMode: null, hasPointerLock: false };
       }
-      if (state.phase === 'training-complete' || state.lifeState !== 'alive') {
+      if (
+        state.phase === 'training-complete' ||
+        state.phase === 'level-complete' ||
+        state.stage === 'failed' ||
+        state.lifeState !== 'alive'
+      ) {
         return { controlMode: null, hasPointerLock: false };
       }
       if (hasPointerLock) {
@@ -239,12 +310,21 @@ export const useAppStore = create<AppState>((set) => ({
     }),
   handlePointerLockError: () =>
     set((state) =>
-      isArenaPhase(state.phase) && state.lifeState === 'alive'
+      isArenaPhase(state.phase) &&
+      state.phase !== 'training-complete' &&
+      state.phase !== 'level-complete' &&
+      state.stage !== 'failed' &&
+      !state.hasPointerLock &&
+      state.controlMode !== 'touch' &&
+      state.lifeState === 'alive'
         ? {
-            phase: state.phase === 'arena-entry' ? 'arena-entry' : 'paused',
+            phase:
+              state.phase === 'arena-entry' && state.stage === 'training'
+                ? 'arena-entry'
+                : 'paused',
             controlMode: 'desktop',
             hasPointerLock: false,
-            pointerLockError: 'Mouse capture was not granted. Click Enter Arena to try again.',
+            pointerLockError: 'Mouse capture was not granted. Please try again.',
           }
         : state,
     ),

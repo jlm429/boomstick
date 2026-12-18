@@ -6,6 +6,7 @@ describe('application state', () => {
   beforeEach(() => {
     useAppStore.setState({
       phase: 'main-menu',
+      stage: 'training',
       controlMode: null,
       hasPointerLock: false,
       pointerLockError: null,

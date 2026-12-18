@@ -2,7 +2,7 @@
 
 ## Current milestone
 
-- Single arena combat prototype
+- Arena training followed by the Cistern boss room in Level 1
 - Pointer lock, movement, jump, collision, pause, menu, HUD, and arena combat
 
 ## Next foundations
