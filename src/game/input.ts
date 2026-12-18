@@ -1,7 +1,7 @@
 import { MAX_FRAME_DELTA } from './constants';
 import type { MovementInput } from './movement';
 
-export type PressedKeys = Record<string, boolean>;
+export type PressedKeys = Record<string, number>;
 export type GameplayAction = 'trigger' | 'fire' | 'reload';
 type GameplayActionListener = () => void;
 export type LookOrientation = Readonly<{ yaw: number; pitch: number }>;
@@ -12,7 +12,7 @@ export type TouchControlCapabilities = Readonly<{
 }>;
 
 export type TouchInputState = Readonly<{
-  setMovement: (x: number, z: number) => void;
+  setMovement: (x: number, z: number, timeStamp?: number) => void;
   movement: () => readonly [x: number, z: number];
   addLook: (x: number, y: number) => void;
   setEdgeTurn: (turn: number) => void;
@@ -25,7 +25,7 @@ export type TouchInputState = Readonly<{
   requestAction: (action: GameplayAction) => void;
   subscribeAction: (action: GameplayAction, listener: GameplayActionListener) => () => void;
   subscribeClear: (listener: () => void) => () => void;
-  clearFrameInput: () => void;
+  clearFrameInput: (before?: number) => void;
   clear: () => void;
 }>;
 
@@ -48,6 +48,7 @@ export const supportsTouchControls = ({
 export const createPressedKeys = (): PressedKeys => ({});
 
 export function createTouchInputState(): TouchInputState {
+  let movementTime = 0;
   let movementX = 0;
   let movementZ = 0;
   let edgeTurn = 0;
@@ -64,16 +65,19 @@ export function createTouchInputState(): TouchInputState {
   const notifyConnection = () => {
     for (const listener of connectionListeners) listener();
   };
-  const clearFrameInput = () => {
-    movementX = 0;
-    movementZ = 0;
+  const clearFrameInput = (before = Infinity) => {
+    if (movementTime < before) {
+      movementX = 0;
+      movementZ = 0;
+    }
     lookX = 0;
     lookY = 0;
     jumpRequested = false;
   };
 
   return {
-    setMovement: (x, z) => {
+    setMovement: (x, z, timeStamp = performance.now()) => {
+      movementTime = timeStamp;
       const length = Math.hypot(x, z);
       if (!Number.isFinite(length) || length <= STICK_DEAD_ZONE) {
         movementX = 0;
@@ -138,9 +142,14 @@ export function createTouchInputState(): TouchInputState {
   };
 }
 
-export const pressKey = (pressed: PressedKeys, code: string, enabled: boolean) => {
+export const pressKey = (
+  pressed: PressedKeys,
+  code: string,
+  enabled: boolean,
+  timeStamp = performance.now(),
+) => {
   if (enabled && GAME_CONTROL_CODES.includes(code as (typeof GAME_CONTROL_CODES)[number])) {
-    pressed[code] = true;
+    pressed[code] = timeStamp;
   }
 };
 
@@ -148,15 +157,15 @@ export const releaseKey = (pressed: PressedKeys, code: string) => {
   delete pressed[code];
 };
 
-export const clearPressedKeys = (pressed: PressedKeys) => {
-  for (const code of Object.keys(pressed)) delete pressed[code];
+export const clearPressedKeys = (pressed: PressedKeys, before = Infinity) => {
+  for (const code of Object.keys(pressed)) if (pressed[code] < before) delete pressed[code];
 };
 
 export const movementInput = (pressed: PressedKeys): MovementInput => ({
-  forward: Boolean(pressed.KeyW),
-  backward: Boolean(pressed.KeyS),
-  left: Boolean(pressed.KeyA),
-  right: Boolean(pressed.KeyD),
+  forward: pressed.KeyW !== undefined,
+  backward: pressed.KeyS !== undefined,
+  left: pressed.KeyA !== undefined,
+  right: pressed.KeyD !== undefined,
 });
 
 export const isGameControl = (code: string) =>

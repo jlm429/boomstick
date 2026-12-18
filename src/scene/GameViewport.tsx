@@ -91,8 +91,13 @@ function RenderDiagnostics({
   }, [gl, onContextChange]);
 
   useEffect(() => {
-    reportRuntimeDiagnostics({ canvas: [size.width, size.height] });
-  }, [size.height, size.width]);
+    reportRuntimeDiagnostics({
+      canvas: [size.width, size.height],
+      drawCalls: undefined,
+      triangles: undefined,
+      sceneChildren: undefined,
+    });
+  }, [size.height, size.width, stage]);
 
   useFrame(({ clock }, delta) => {
     if (!DEVELOPMENT_DIAGNOSTICS.enabled) return;
@@ -101,15 +106,17 @@ function RenderDiagnostics({
       return;
     lastSample.current = clock.elapsedTime;
     reportRuntimeDiagnostics({
-      ...(stage === 'training' && cameraDiagnostics(camera)),
+      ...(stage === 'training' && {
+        ...cameraDiagnostics(camera),
+        drawCalls: gl.info.render.calls,
+        triangles: gl.info.render.triangles,
+        sceneChildren: scene.children.length,
+      }),
       canvas: [size.width, size.height],
-      drawCalls: gl.info.render.calls,
-      triangles: gl.info.render.triangles,
       geometries: gl.info.memory.geometries,
       textures: gl.info.memory.textures,
       frame: frameCount.current,
       frameDelta: delta,
-      sceneChildren: scene.children.length,
       webglContext: gl.getContext().isContextLost() ? 'lost' : 'ok',
     });
   });

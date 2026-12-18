@@ -107,7 +107,7 @@ export function Cistern({
     const keydown = (event: KeyboardEvent) => {
       if (document.pointerLockElement !== gl.domElement || !isGameControl(event.code)) return;
       event.preventDefault();
-      if (run.current) pressKey(run.current.keys, event.code, true);
+      if (run.current) pressKey(run.current.keys, event.code, true, event.timeStamp);
     };
     const keyup = (event: KeyboardEvent) => {
       if (run.current) releaseKey(run.current.keys, event.code);

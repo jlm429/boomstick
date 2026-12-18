@@ -173,11 +173,12 @@ export function createGateFight(
         growl,
       };
     },
-    finished(dt: number, inView: boolean) {
+    finished(dt: number, inView: () => boolean) {
       const ready = Math.min(opened - gateLiftSeconds, fall - deathDuration / fallSpeed);
       if (state.health > 0 || !state.released || ready < 0) return false;
-      if (inView) seenOpen += dt;
-      return seenOpen >= 1.4 || ready >= 4;
+      if (ready >= 4) return true;
+      if (dt > 0 && inView()) seenOpen += dt;
+      return seenOpen >= 1.4;
     },
   };
 }

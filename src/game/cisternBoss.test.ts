@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { createRoomPlayer, moveInRoom, type Blocker } from './cistern';
 import { createGateFight } from './cisternBoss';
 import { clearPath } from './cisternPursuit';
@@ -35,14 +35,18 @@ describe('the Dredger', () => {
       punch: false,
       growl: false,
     });
-    expect(gate.finished(10, true)).toBe(false);
+    const visible = vi.fn(() => true);
+    expect(gate.finished(10, visible)).toBe(false);
     expect(gate.release()).toBe(true);
     expect(gate.release()).toBe(false);
     expect(gate.advance(0.8, player).lift).toBeCloseTo(0.48, 1);
+    expect(gate.finished(0.8, visible)).toBe(false);
     expect(gate.advance(1, player)).toMatchObject({ death: 3.6, lift: 1 });
-    expect(gate.finished(0, true)).toBe(false);
+    expect(gate.finished(0, visible)).toBe(false);
+    expect(visible).not.toHaveBeenCalled();
     gate.advance(1.5, player);
-    expect(gate.finished(1.5, true)).toBe(true);
+    expect(gate.finished(1.5, visible)).toBe(true);
+    expect(visible).toHaveBeenCalledOnce();
   });
   it('carries damage through release and times out only after both conditions', () => {
     const gate = create(),
@@ -50,15 +54,20 @@ describe('the Dredger', () => {
     for (let i = 0; i < 10; i++) gate.hit('body');
     gate.release();
     gate.advance(7, player);
-    expect(gate.finished(7, true)).toBe(false);
+    const visible = vi.fn(() => false);
+    expect(gate.finished(7, visible)).toBe(false);
     gate.hit('body');
     expect(gate.status.health).toBe(10);
     gate.hit('body');
     expect(gate.status.health).toBe(0);
-    gate.advance(6.6, player);
-    expect(gate.finished(0, false)).toBe(false);
+    gate.advance(2, player);
+    expect(gate.finished(2, visible)).toBe(false);
+    expect(visible).not.toHaveBeenCalled();
+    gate.advance(4.6, player);
+    expect(gate.finished(4.6, visible)).toBe(false);
     gate.advance(0.1, player);
-    expect(gate.finished(0, false)).toBe(true);
+    expect(gate.finished(0.1, visible)).toBe(true);
+    expect(visible).toHaveBeenCalledOnce();
     expect(create().status).toMatchObject({ health: 120, released: false, windup: false });
   });
   it.each([30, 60, 120])(

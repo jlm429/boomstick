@@ -121,8 +121,9 @@ export async function loadCistern(
     }
     look(invertY, dt === delta ? dt : 0);
     if (dt !== delta) {
-      clearPressedKeys(keys);
-      input.clearFrameInput();
+      const before = dt > 0 ? performance.now() - dt * 1000 : Infinity;
+      clearPressedKeys(keys, before);
+      input.clearFrameInput(before);
     }
     game += dt;
     const keyboard = movementVector(movementInput(keys));
@@ -159,7 +160,7 @@ export async function loadCistern(
     if (weapon.isReloading && game - reloading >= RELOAD_SECONDS)
       update(completeReload(weapon));
     drawRoom();
-    if (pose.lift === 1 && gate.finished(dt, world.gateInView())) return 'complete';
+    if (gate.finished(dt, world.gateInView)) return 'complete';
   }
 
   return {

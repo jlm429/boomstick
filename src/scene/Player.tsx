@@ -125,7 +125,7 @@ export function Player({
     const canvas = gl.domElement;
     const onKeyDown = (event: KeyboardEvent) => {
       if (!activeRef.current || document.pointerLockElement !== canvas) return;
-      pressKey(pressed.current, event.code, true);
+      pressKey(pressed.current, event.code, true, event.timeStamp);
       if (isGameControl(event.code)) event.preventDefault();
     };
     const onKeyUp = (event: KeyboardEvent) => {
@@ -264,7 +264,7 @@ export function Player({
       true,
     );
     if (
-      (pressed.current.Space || touchInput.hasJumpRequest()) &&
+      (pressed.current.Space !== undefined || touchInput.hasJumpRequest()) &&
       Math.abs(safeVerticalVelocity) < 0.12
     ) {
       rigidBody.setLinvel(

@@ -93,7 +93,7 @@ function useThumbGesture(action: ThumbAction, input: TouchInputState) {
     const boundedY = y * scale;
     surface.style.setProperty('--stick-x', `${boundedX}px`);
     surface.style.setProperty('--stick-y', `${boundedY}px`);
-    input.setMovement(boundedX / radius, boundedY / radius);
+    input.setMovement(boundedX / radius, boundedY / radius, event.timeStamp);
   };
 
   const track = (gesture: Gesture, event: PointerEvent) => {
