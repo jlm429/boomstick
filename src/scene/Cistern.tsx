@@ -4,7 +4,7 @@ import { useFrame, useThree } from '@react-three/fiber';
 import { useCallback, useEffect, useLayoutEffect, useRef } from 'react';
 import { isGameControl, pressKey, releaseKey, type TouchInputState } from '../game/input';
 import type { WeaponState } from '../game/shooting';
-import { useAppStore, type Stage } from '../game/store';
+import { canPlayerAct, useAppStore, type Stage } from '../game/store';
 import { useEffectAudio } from './AudioContext';
 import { FireInput, ReloadInput } from './CombatScene';
 import type { loadCistern } from './cistern/run';
@@ -136,6 +136,9 @@ export function Cistern({
   useFrame(({ size }, delta) => {
     const current = run.current;
     if (!current || gl.getContext().isContextLost()) return;
+    const state = useAppStore.getState();
+    if (state.stage !== stage || state.runId !== runId || canPlayerAct(state) !== active)
+      return;
     try {
       const aspect = size.width / size.height;
       if (current.camera.aspect !== aspect) {
