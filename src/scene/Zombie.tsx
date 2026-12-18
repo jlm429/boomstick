@@ -80,7 +80,7 @@ function ZombieActor({
   playerAlive: boolean;
   spawn: TrainingZombieSpawn;
   onPlayerDamage: PlayerDamageHandler;
-  onRemoved: () => void;
+  onRemoved: () => boolean;
 }) {
   const bodyRef = useRef<RapierRigidBody>(null);
   const attackControllerRef = useRef<ZombieAttackController>(null);
@@ -362,8 +362,7 @@ function ZombieActor({
       });
       behaviorRef.current = nextBehavior;
       if (isZombieCorpseExpired(nextBehavior, deathDuration) && !removedRef.current) {
-        removedRef.current = true;
-        onRemoved();
+        removedRef.current = onRemoved();
       }
       return;
     }
@@ -528,12 +527,13 @@ export function Zombie({
   playerAlive: boolean;
   spawn: TrainingZombieSpawn;
   onPlayerDamage: PlayerDamageHandler;
-  onRemoved: () => void;
+  onRemoved: () => boolean;
 }) {
   const [present, setPresent] = useState(true);
   const remove = useCallback(() => {
+    if (!onRemoved()) return false;
     setPresent(false);
-    onRemoved();
+    return true;
   }, [onRemoved]);
   return present ? (
     <ZombieActor

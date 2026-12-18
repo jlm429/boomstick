@@ -18,7 +18,7 @@ import type { WeaponState } from '../game/shooting';
 import type { TrainingZombieId } from '../game/zombie';
 import { ArenaColliders, ArenaVisuals } from './Arena';
 import { CombatScene, TargetColliders } from './CombatScene';
-import type { Stage } from '../game/store';
+import { canPlayerAct, useAppStore, type Stage } from '../game/store';
 import { Cistern } from './Cistern';
 import { Player } from './Player';
 import { canvasDprForTouchControls } from './renderQuality';
@@ -172,6 +172,7 @@ function PhysicsDiagnostics() {
 
 function RunScene({
   zombieRendererReady,
+  runId,
   active,
   invertY,
   playerLifeState,
@@ -182,6 +183,7 @@ function RunScene({
   touchInput,
 }: Pick<
   GameViewportProps,
+  | 'runId'
   | 'active'
   | 'invertY'
   | 'playerLifeState'
@@ -203,6 +205,9 @@ function RunScene({
   );
   const removeTrainingZombie = useCallback(
     (zombieId: TrainingZombieId) => {
+      const state = useAppStore.getState();
+      if (state.stage !== 'training' || state.runId !== runId || !canPlayerAct(state))
+        return false;
       removedZombieIdsRef.current = recordTrainingZombieRemoval(
         removedZombieIdsRef.current,
         zombieId,
@@ -210,8 +215,9 @@ function RunScene({
       if (areAllTrainingZombiesRemoved(removedZombieIdsRef.current)) {
         updateEncounterState(completeEncounter({ phase: 'zombie' }));
       }
+      return true;
     },
-    [updateEncounterState],
+    [runId, updateEncounterState],
   );
 
   return (
@@ -329,6 +335,7 @@ export function GameViewport({
           <RunScene
             zombieRendererReady={renderer.ready}
             key={runId}
+            runId={runId}
             active={active}
             invertY={invertY}
             playerLifeState={playerLifeState}

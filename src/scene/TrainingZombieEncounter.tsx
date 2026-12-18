@@ -13,7 +13,7 @@ export function TrainingZombieEncounter({
   active: boolean;
   playerAlive: boolean;
   onPlayerDamage: PlayerDamageHandler;
-  onZombieRemoved: (zombieId: TrainingZombieId) => void;
+  onZombieRemoved: (zombieId: TrainingZombieId) => boolean;
 }) {
   const pack = useZombiePack();
   useEffect(() => () => pack.slots.reset(), [pack]);
@@ -40,7 +40,7 @@ export function TrainingZombieActors({
   pack: ZombiePack;
   playerAlive: boolean;
   onPlayerDamage: PlayerDamageHandler;
-  onZombieRemoved: (zombieId: TrainingZombieId) => void;
+  onZombieRemoved: (zombieId: TrainingZombieId) => boolean;
 }) {
   return (
     <>
