@@ -110,6 +110,7 @@ describe('App navigation', () => {
     vi.stubGlobal('fetch', browserAudio.fetchAsset);
     useAppStore.setState({
       phase: 'main-menu',
+      stage: 'training',
       controlMode: null,
       hasPointerLock: false,
       pointerLockError: null,
@@ -495,7 +496,7 @@ describe('App navigation', () => {
     fireEvent.click(screen.getByTestId('remove-zombie'));
     expect(screen.getByRole('dialog', { name: 'Training Complete' })).toBeInTheDocument();
     expect(screen.queryByText('You have completed training.')).not.toBeInTheDocument();
-    expect(screen.getByText('Level 1 coming soon...')).toBeInTheDocument();
+    expect(screen.getByText('Still got shells?')).toBeInTheDocument();
     expect(canvas).toHaveAttribute('data-active', 'false');
     expect(container.querySelector('.hud')).not.toBeInTheDocument();
     expect(document.exitPointerLock).toHaveBeenCalledOnce();
@@ -503,6 +504,264 @@ describe('App navigation', () => {
       phase: 'training-complete',
       hasPointerLock: false,
     });
+  });
+
+  it('keeps the Canvas through Begin, pause, invert, skip, and keyboard restart', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+    const click = (name: string) => fireEvent.click(screen.getByRole('button', { name }));
+    click('Enter Arena');
+    const canvas = screen.getByTestId('game-viewport');
+    setPointerLockElement(canvas);
+    fireEvent.click(screen.getByTestId('empty-weapon'));
+    fireEvent.click(screen.getByTestId('damage-player'));
+    fireEvent.keyDown(window, { code: 'Escape' });
+    const invert = screen.getByRole('checkbox', { name: 'Invert Y' });
+    fireEvent.click(invert);
+    const setting = String((invert as HTMLInputElement).checked);
+    expect(localStorage.getItem('boomstick.invert-y')).toBe(setting);
+    click('Resume');
+    setPointerLockElement(canvas);
+    expect(canvas).toHaveAttribute('data-invert-y', setting);
+    expect(screen.getByText('0 / 10')).toBeVisible();
+    fireEvent.click(screen.getByTestId('remove-zombie'));
+    click('Take the plunge');
+    expect(requestPointerLock).toHaveBeenCalledTimes(2);
+    expect(screen.getByTestId('game-viewport')).toBe(canvas);
+    expect(useAppStore.getState()).toMatchObject({
+      stage: 'loading',
+      hasPointerLock: false,
+      health: 100,
+    });
+    expect(screen.queryByRole('button', { name: 'Enter Arena' })).toBeNull();
+    setPointerLockElement(canvas);
+    act(() => useAppStore.getState().levelReady());
+    expect(screen.getByText(/Space to skip/)).toBeVisible();
+    expect(screen.queryByText('10 / 10')).toBeNull();
+    fireEvent(window, new Event('blur'));
+    expect(document.pointerLockElement).toBeNull();
+    fireEvent.keyDown(window, { code: 'Space' });
+    expect(useAppStore.getState().stage).toBe('intro');
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Invert Y' }));
+    click('Resume');
+    setPointerLockElement(canvas);
+    fireEvent.keyDown(window, { code: 'Space' });
+    expect(canvas).toHaveAttribute('data-invert-y', String(setting !== 'true'));
+    expect(screen.getByText('10 / 10')).toBeVisible();
+    expect(useAppStore.getState()).toMatchObject({
+      stage: 'room',
+      runId: 2,
+      hasPointerLock: true,
+    });
+    setPointerLockElement(null);
+    expect(screen.queryByRole('button', { name: /replay intro|restart room/i })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Resume' })).toHaveFocus();
+    await user.tab();
+    expect(screen.getByRole('button', { name: 'Restart' })).toHaveFocus();
+    await user.keyboard('{Enter}');
+    expect(requestPointerLock).toHaveBeenCalledTimes(4);
+    setPointerLockElement(canvas);
+    expect(useAppStore.getState()).toMatchObject({
+      stage: 'intro',
+      runId: 3,
+      hasPointerLock: true,
+    });
+    setPointerLockElement(null);
+    click('Return to Main Menu');
+    click('Enter Arena');
+    expect(useAppStore.getState().stage).toBe('training');
+  });
+
+  it('allows a denied capture and then a failed load to be retried from explicit clicks', () => {
+    render(<App />);
+    fireEvent.click(screen.getByRole('button', { name: 'Enter Arena' }));
+    const canvas = screen.getByTestId('game-viewport');
+    setPointerLockElement(canvas);
+    fireEvent.click(screen.getByTestId('remove-zombie'));
+    requestPointerLock.mockImplementationOnce(() => {
+      throw new Error('denied');
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Take the plunge' }));
+    expect(screen.getByText(/not granted/)).toBeVisible();
+    setPointerLockElement(canvas);
+    expect(document.pointerLockElement).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Resume' }));
+    setPointerLockElement(canvas);
+    act(() => useAppStore.getState().failLevel());
+    expect(document.pointerLockElement).toBeNull();
+    expect(screen.getByRole('alertdialog')).toBeVisible();
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+    expect(requestPointerLock).toHaveBeenCalledTimes(3);
+    setPointerLockElement(canvas);
+    expect(useAppStore.getState()).toMatchObject({ stage: 'loading', hasPointerLock: true });
+  });
+
+  it('lets touch players pause, resume and leave a pending level load', () => {
+    setTouchControls(true);
+    render(<App />);
+    const click = (name: string) => fireEvent.click(screen.getByRole('button', { name }));
+    click('Enter Arena');
+    click('Enter Arena');
+    fireEvent.click(screen.getByTestId('remove-zombie'));
+    click('Take the plunge');
+    expect(screen.queryByRole('button', { name: 'Skip' })).toBeNull();
+    click('Pause');
+    expect(useAppStore.getState()).toMatchObject({ phase: 'paused', stage: 'loading' });
+    click('Resume');
+    act(() => useAppStore.getState().failLevel());
+    click('Retry');
+    click('Pause');
+    click('Return to Main Menu');
+    expect(screen.queryByTestId('game-viewport')).toBeNull();
+    act(() => useAppStore.getState().levelReady());
+    expect(useAppStore.getState()).toMatchObject({ phase: 'main-menu', stage: 'training' });
+    expect(requestPointerLock).not.toHaveBeenCalled();
+  });
+
+  it('uses the touch session throughout the descent and room without acquiring lock', () => {
+    setTouchControls(true);
+    render(<App />);
+    const click = (name: string) => fireEvent.click(screen.getByRole('button', { name }));
+    click('Enter Arena');
+    click('Enter Arena');
+    fireEvent.click(screen.getByTestId('remove-zombie'));
+    click('Take the plunge');
+    act(() => useAppStore.getState().levelReady());
+    click('Pause');
+    click('Resume');
+    click('Skip');
+    expect(screen.queryByRole('button', { name: 'Jump' })).toBeNull();
+    expect(screen.getByTestId('mobile-look-zone')).toBeVisible();
+    act(() => useAppStore.getState().applyDamage(35));
+    fireEvent.click(screen.getByTestId('empty-weapon'));
+    click('Pause');
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Sound' }));
+    click('Restart');
+    expect(useAppStore.getState()).toMatchObject({ stage: 'intro', health: 100, runId: 3 });
+    click('Pause');
+    expect(screen.getByRole('checkbox', { name: 'Sound' })).not.toBeChecked();
+    expect(screen.queryByRole('button', { name: /restart intro|replay intro/i })).toBeNull();
+    click('Restart');
+    expect(useAppStore.getState()).toMatchObject({ stage: 'intro', runId: 4 });
+    click('Skip');
+    expect(screen.getByText('10 / 10')).toBeVisible();
+    expect(screen.queryByText('−35 Health')).toBeNull();
+    expect(useAppStore.getState()).toMatchObject({
+      stage: 'room',
+      controlMode: 'touch',
+      hasPointerLock: false,
+    });
+    expect(requestPointerLock).not.toHaveBeenCalled();
+  });
+
+  it.each([false, true])(
+    'ends the room and resets the room or replays the descent (touch %s)',
+    (touch) => {
+      setTouchControls(touch);
+      render(<App />);
+      const click = (name: string) => fireEvent.click(screen.getByRole('button', { name }));
+      click('Enter Arena');
+      const canvas = screen.getByTestId('game-viewport');
+      const activate = (name: string) => {
+        click(name);
+        if (!touch) setPointerLockElement(canvas);
+      };
+      activate('Enter Arena');
+      fireEvent.click(screen.getByTestId('remove-zombie'));
+      activate('Take the plunge');
+      act(() => useAppStore.getState().levelReady());
+      act(() => useAppStore.getState().completeLevel());
+      expect(useAppStore.getState().phase).toBe('playing');
+      act(() => useAppStore.getState().enterRoom());
+      fireEvent.keyDown(window, { code: 'Escape' });
+      act(() => useAppStore.getState().completeLevel());
+      expect(useAppStore.getState().phase).toBe('paused');
+      activate('Resume');
+      fireEvent.click(screen.getByTestId('empty-weapon'));
+      act(() => useAppStore.getState().completeLevel());
+      expect(document.pointerLockElement).toBeNull();
+      expect(screen.getByRole('dialog', { name: 'Consider him sunk.' })).toBeVisible();
+      expect(screen.queryByText('0 / 10')).toBeNull();
+      expect(useAppStore.getState()).toMatchObject({
+        phase: 'level-complete',
+        controlMode: null,
+        hasPointerLock: false,
+      });
+      activate('Restart Room');
+      expect(screen.getByText('10 / 10')).toBeVisible();
+      expect(useAppStore.getState()).toMatchObject({
+        phase: 'playing',
+        stage: 'room',
+        runId: 3,
+      });
+      act(() => useAppStore.getState().completeLevel());
+      activate('Replay Intro');
+      expect(useAppStore.getState()).toMatchObject({
+        phase: 'playing',
+        stage: 'intro',
+        runId: 4,
+      });
+      act(() => useAppStore.getState().enterRoom());
+      act(() => useAppStore.getState().completeLevel());
+      click('Return to Main Menu');
+      expect(useAppStore.getState()).toMatchObject({ phase: 'main-menu', stage: 'training' });
+      if (touch) expect(requestPointerLock).not.toHaveBeenCalled();
+    },
+  );
+
+  it('retries the boss from the room after lethal damage and clears controls during defeat', () => {
+    vi.useFakeTimers();
+    setTouchControls(true);
+    render(<App />);
+    const click = (name: string) => fireEvent.click(screen.getByRole('button', { name }));
+    click('Enter Arena');
+    click('Enter Arena');
+    fireEvent.click(screen.getByTestId('remove-zombie'));
+    click('Take the plunge');
+    act(() => useAppStore.getState().levelReady());
+    click('Skip');
+    expect(screen.getByRole('meter', { name: 'The Dredger' })).toHaveAttribute(
+      'aria-valuenow',
+      '120',
+    );
+    fireEvent.click(screen.getByTestId('empty-weapon'));
+    const hit = () => act(() => useAppStore.getState().applyDamage(35));
+    hit();
+    expect(
+      screen.getByRole('status', { name: 'You lost 35 health. 65 remaining.' }),
+    ).toHaveTextContent('−35 Health');
+    expect(screen.getByRole('meter', { name: 'The Dredger' })).toHaveAttribute(
+      'aria-valuenow',
+      '120',
+    );
+    click('Pause');
+    click('Resume');
+    expect(screen.queryByText('−35 Health')).toBeNull();
+    expect(screen.queryByTestId('health-damage-pulse')).toBeNull();
+    hit();
+    expect(screen.getByText('−35 Health')).toBeVisible();
+    act(() => vi.advanceTimersByTime(900));
+    expect(screen.queryByText('−35 Health')).toBeNull();
+    hit();
+    expect(screen.getByText('−30 Health')).toBeVisible();
+    expect(screen.getByTestId('death-fade')).toBeInTheDocument();
+    expect(screen.queryByTestId('mobile-look-zone')).toBeNull();
+    act(() => vi.advanceTimersByTime(DEATH_SEQUENCE_MS));
+    expect(screen.getByRole('dialog', { name: 'Fish food.' })).toBeVisible();
+    click('Retry Level 1');
+    expect(useAppStore.getState()).toMatchObject({
+      stage: 'room',
+      phase: 'playing',
+      lifeState: 'alive',
+      health: 100,
+      runId: 3,
+    });
+    expect(screen.getByText('10 / 10')).toBeVisible();
+    expect(screen.getByRole('meter', { name: 'The Dredger' })).toHaveAttribute(
+      'aria-valuenow',
+      '120',
+    );
+    expect(requestPointerLock).not.toHaveBeenCalled();
   });
 
   it('restarts the completed encounter from a fully fresh training run', () => {

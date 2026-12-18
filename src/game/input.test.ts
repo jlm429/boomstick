@@ -27,10 +27,10 @@ describe('input lifecycle', () => {
   it('tracks keydown and keyup without retaining released keys', () => {
     const pressed = createPressedKeys();
     pressKey(pressed, 'KeyA', true);
-    pressKey(pressed, 'Space', true);
+    pressKey(pressed, 'Space', true, 0);
     releaseKey(pressed, 'KeyA');
     expect(pressed.KeyA).toBeUndefined();
-    expect(pressed.Space).toBe(true);
+    expect(pressed.Space).toBe(0);
   });
 
   it('clears movement and jump input on pause or blur', () => {

@@ -4,6 +4,9 @@ All notable changes are documented here.
 
 ## Unreleased
 
+- Finish training to descend into the Cistern. Shoot through the bars or open the gate and fight the Dredger up close.
+- Adjust Invert Y and sound from pause. Restart Level 1 from the well without repeating training.
+
 - Swipe faster on mobile for a quicker turn. Hold at either side to keep turning and ease back for precise aim.
 - Red shading shows where damage came from. A faint border grows stronger as health falls.
 

@@ -1,0 +1,42 @@
+The Cistern and Rowan
+Boomstick contributors, 2026
+
+Rowan.glb is the posed-at-runtime character from Rowan-Well-2.
+The well, rig animation and room are adapted from the editable
+cistern-well preview sources (revision 2a20b87).
+
+The 18 Poly Haven texture maps are CC0. See sources.json for the
+original URLs and MD5 digests. See three.txt and three-mesh-bvh.txt
+for the rendering library notices.
+
+MIT License
+
+Copyright (c) 2026 Boomstick contributors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+gate.glb is a runtime conversion of the supplied Ch25_nonPBR character
+and its Attack, Run and Death animations. It includes diffuse and normal maps
+at reduced resolution. These third-party character assets are separate
+from the source code license. The original FBX files are not distributed.
+
+water-1.mp3 through water-3.mp3 are the three supplied splashing_in_water
+recordings. monster_crawl.mp3, monster_punch.mp3 and monster_scream.mp3
+are the supplied gate effects. All six recordings are separate from
+the source code license.

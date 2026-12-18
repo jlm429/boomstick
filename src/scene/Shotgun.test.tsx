@@ -255,7 +255,7 @@ describe('shotgun decorative surfaces', () => {
       frame(0.016);
       expect(flash.visible).toBe(false);
       shotIdRef.current++;
-      frame(0.016);
+      frame(0.12);
       expect(flash.visible).toBe(true);
       frame(0.5);
       expect(flash.visible).toBe(false);

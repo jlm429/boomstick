@@ -93,7 +93,7 @@ function useThumbGesture(action: ThumbAction, input: TouchInputState) {
     const boundedY = y * scale;
     surface.style.setProperty('--stick-x', `${boundedX}px`);
     surface.style.setProperty('--stick-y', `${boundedY}px`);
-    input.setMovement(boundedX / radius, boundedY / radius);
+    input.setMovement(boundedX / radius, boundedY / radius, event.timeStamp);
   };
 
   const track = (gesture: Gesture, event: PointerEvent) => {
@@ -206,12 +206,14 @@ function useThumbGesture(action: ThumbAction, input: TouchInputState) {
 }
 
 export function MobileControls({
+  canJump = true,
   input,
   weaponState,
   onPause,
 }: {
   input: TouchInputState;
   weaponState: WeaponState;
+  canJump?: boolean;
   onPause: () => void;
 }) {
   const connected = useSyncExternalStore(input.subscribeConnection, input.fireConnected);
@@ -284,7 +286,9 @@ export function MobileControls({
         <span>Move</span>
         <span className="mobile-tap">Lift to reload</span>
       </button>
-      <ActionButton className="mobile-jump" label="Jump" onActivate={input.requestJump} />
+      {canJump && (
+        <ActionButton className="mobile-jump" label="Jump" onActivate={input.requestJump} />
+      )}
       <ActionButton
         className="mobile-pause"
         label="Pause"

@@ -41,6 +41,25 @@ export function MainMenu({
   );
 }
 
+export function InvertYSetting({
+  invertY,
+  onInvertYChange,
+}: {
+  invertY: boolean;
+  onInvertYChange: (invertY: boolean) => void;
+}) {
+  return (
+    <label className="setting-toggle">
+      <input
+        type="checkbox"
+        checked={invertY}
+        onChange={(event) => onInvertYChange(event.target.checked)}
+      />
+      <span>Invert Y</span>
+    </label>
+  );
+}
+
 export function Controls({
   invertY,
   touchControls,
@@ -76,14 +95,7 @@ export function Controls({
             </div>
           ))}
         </dl>
-        <label className="setting-toggle">
-          <input
-            type="checkbox"
-            checked={invertY}
-            onChange={(event) => onInvertYChange(event.target.checked)}
-          />
-          <span>Invert Y</span>
-        </label>
+        <InvertYSetting invertY={invertY} onInvertYChange={onInvertYChange} />
         <p className="setting-copy">
           {touchControls ? 'Reverse vertical drag look.' : 'Reverse vertical mouse look.'} This
           setting is saved in this browser.
@@ -106,13 +118,10 @@ export function About({ onBack }: { onBack: () => void }) {
         aria-labelledby="about-title"
       >
         <h1 id="about-title">About</h1>
+        <p>Four targets. Five zombies. One very bad idea at the bottom of a well.</p>
         <p>
-          Boomstick is a modern browser-based first-person arena built with JavaScript, React,
-          WebGL, and Rapier physics.
-        </p>
-        <p>
-          It explores responsive movement, real-time rendering, collision systems, and
-          browser-based game architecture, with inspiration from classic first-person shooters.
+          Boomstick is a single-player browser shooter built with React, WebGL and Rapier.
+          Finish training to take on the Dredger in the Cistern.
         </p>
         <button className="button" onClick={onBack}>
           Close

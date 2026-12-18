@@ -49,6 +49,7 @@ No installation required. Open the link and enter the arena.
 - Doom-inspired shotgun combat
 - Hitscan weapon with recoil and reload mechanics
 - Target training followed by a five-zombie encounter
+- Level 1 opens with a five-second descent into the Cistern and a boss fight against the Dredger
 - Shotgun, reload, empty-trigger, and impact sound effects
 - Breakable dynamic lighting and atmospheric arena
 - Shambling zombies with aggressive reaches, directional hit reactions, and damage-scaled blood spray
@@ -119,7 +120,7 @@ npm run build
 Additional documentation can be found in the `docs` directory.
 
 - Architecture
-- [Controls and arena objectives](docs/controls.md)
+- [Controls and objectives](docs/controls.md)
 - Development Guide
 - Deployment Guide
 
@@ -127,7 +128,7 @@ Additional documentation can be found in the `docs` directory.
 
 ## Roadmap
 
-Current development focuses on expanding the arena while maintaining a lightweight browser experience.
+After training, choose **Take the plunge** to enter the first room of Level 1. See [Controls and objectives](docs/controls.md) for the boss fight.
 
 Planned improvements include:
 
@@ -142,4 +143,4 @@ Planned improvements include:
 
 ## License
 
-MIT License
+The source code uses the MIT License. See [Cistern media credits](public/cistern/NOTICE.txt) for third-party assets and [texture sources](public/cistern/sources.json) for the CC0 maps.

@@ -2,11 +2,9 @@ import { CuboidCollider, RigidBody } from '@react-three/rapier';
 import { useFrame, useThree } from '@react-three/fiber';
 import { useCallback, useEffect, useRef, useState, type MutableRefObject } from 'react';
 import {
-  AdditiveBlending,
   Group,
   Matrix3,
   type Intersection,
-  MeshBasicMaterial,
   MeshStandardMaterial,
   Object3D,
   PointLight,
@@ -63,8 +61,7 @@ import { alignWeaponWithCamera } from './shotDirection';
 import { WeaponAudio } from './weaponAudio';
 import { beginZombieRaycastShot } from './zombieAssets';
 import { useEffectAudio } from './AudioContext';
-import { BeveledBox } from './BeveledBox';
-import { createMuzzleTexture } from './muzzleTexture';
+import { createShotgunModel, MUZZLE_FLASH_SECONDS } from './shotgunModel';
 import { SurfaceFinish } from './SurfaceFinish';
 import { ImpactParticles } from './ImpactParticles';
 import { ImpactParticlePool, SURFACE_POOL_CAPACITY } from './particlePool';
@@ -78,7 +75,6 @@ const impactNormal = new Vector3();
 const impactNormalMatrix = new Matrix3();
 const raycaster = new Raycaster();
 const HIT_FLASH_SECONDS = 0.18;
-const MUZZLE_FLASH_SECONDS = 0.075;
 const TARGET_HEALTH_METER_WIDTH = 1.04;
 const TARGET_HEALTH_METER_HEIGHT = 0.1;
 const TARGET_HEALTH_METER_FRAME_WIDTH = 1.12;
@@ -263,17 +259,14 @@ export function Shotgun({
   weaponStateRef: MutableRefObject<WeaponState>;
   reloadStartedAtRef: MutableRefObject<number>;
 }) {
+  const [gun] = useState(createShotgunModel);
   const mesh = useRef<Group>(null);
-  const muzzleFlash = useRef<Group>(null);
   const muzzleLight = useRef<PointLight>(null);
-  const flashMaterial = useRef<MeshBasicMaterial>(null);
-  const streakMaterial = useRef<MeshBasicMaterial>(null);
-  const [flashTexture] = useState(createMuzzleTexture);
-  useEffect(() => () => flashTexture.dispose(), [flashTexture]);
   const { camera, gl, scene } = useThree();
   useEffect(() => {
-    if (muzzleFlash.current) gl.compile(muzzleFlash.current, camera, scene);
-  }, [camera, gl, scene]);
+    gl.compile(gun.flash, camera, scene);
+    return gun.dispose;
+  }, [camera, gl, scene, gun]);
   const recoil = useRef(0);
   const flash = useRef(0);
   const deathElapsedRef = useRef(0);
@@ -298,28 +291,21 @@ export function Shotgun({
     } else if (lifeState === 'dead') {
       deathElapsedRef.current = DEATH_SEQUENCE_SECONDS;
     }
-    if (renderedShotId.current !== shotIdRef.current) {
+    const newShot = renderedShotId.current !== shotIdRef.current;
+    if (newShot) {
       renderedShotId.current = shotIdRef.current;
       recoil.current = 1;
       flash.current = 1;
     }
     recoil.current = Math.max(0, recoil.current - delta * 6);
-    if (lifeState !== 'alive' || (active && delta > 0.1)) flash.current = 0;
+    if (lifeState !== 'alive') flash.current = 0;
     else if (active && Number.isFinite(delta) && delta > 0) {
-      flash.current = Math.max(0, flash.current - delta / MUZZLE_FLASH_SECONDS);
+      const fade = delta / MUZZLE_FLASH_SECONDS;
+      flash.current = newShot && fade >= 1 ? 1 : Math.max(0, flash.current - fade);
     }
-    if (muzzleFlash.current) {
-      muzzleFlash.current.visible = flash.current > 0;
-      muzzleFlash.current.scale.set(
-        0.55 + flash.current * 0.7,
-        0.55 + flash.current * 0.7,
-        0.45 + flash.current * 0.55,
-      );
-      muzzleFlash.current.rotation.z = ((renderedShotId.current % 4) * Math.PI) / 4;
-    }
-    if (flashMaterial.current) flashMaterial.current.opacity = flash.current;
-    if (streakMaterial.current) streakMaterial.current.opacity = flash.current * 0.8;
+    gun.pulse(flash.current, renderedShotId.current);
     if (muzzleLight.current) muzzleLight.current.intensity = flash.current * 8;
+
     if (!mesh.current) return;
     mesh.current.visible = lifeState !== 'dead';
     const deathVisual = deathVisualAt(deathElapsedRef.current);
@@ -340,7 +326,7 @@ export function Shotgun({
   });
 
   return (
-    <group ref={mesh} scale={0.68}>
+    <primitive ref={mesh} object={gun.model} scale={0.68}>
       <pointLight
         ref={muzzleLight}
         position={[0, 0.16, -2.02]}
@@ -348,118 +334,11 @@ export function Shotgun({
         distance={4}
         color="#ff9d45"
       />
-      <BeveledBox args={[0.46, 0.28, 0.68]} radius={0.055} position={[0, -0.05, 0.06]}>
-        <meshStandardMaterial
-          color="#6b7476"
-          metalness={0.58}
-          roughness={0.36}
-          bumpScale={0.002}
-        >
-          <SurfaceFinish variant="metal" repeat={1} />
-        </meshStandardMaterial>
-      </BeveledBox>
-      <BeveledBox args={[0.43, 0.22, 0.9]} radius={0.035} position={[0, 0.08, -0.56]}>
-        <meshStandardMaterial
-          color="#4c585d"
-          metalness={0.65}
-          roughness={0.32}
-          bumpScale={0.002}
-        >
-          <SurfaceFinish variant="metal" repeat={1} />
-        </meshStandardMaterial>
-      </BeveledBox>
-      <mesh position={[0, 0.21, -0.58]}>
-        <boxGeometry args={[0.065, 0.025, 0.92]} />
-        <meshStandardMaterial color="#959b92" metalness={0.5} roughness={0.4} />
-      </mesh>
-      <BeveledBox args={[0.51, 0.28, 0.5]} radius={0.075} position={[0, 0.02, -1.04]}>
-        <meshStandardMaterial
-          color="#985c32"
-          roughness={0.66}
-          metalness={0.04}
-          bumpScale={0.002}
-        >
-          <SurfaceFinish variant="wood" repeat={1} />
-        </meshStandardMaterial>
-      </BeveledBox>
-      {[-0.12, 0.12].map((x) => (
-        <group key={x}>
-          <mesh position={[x, 0.13, -1.42]} rotation={[Math.PI / 2, 0, 0]}>
-            <cylinderGeometry args={[0.087, 0.095, 1.12, 12, 1, true]} />
-            <meshStandardMaterial color="#667378" metalness={0.72} roughness={0.3} />
-          </mesh>
-          <mesh position={[x, 0.13, -1.982]} rotation={[0, Math.PI, 0]}>
-            <ringGeometry args={[0.055, 0.095, 12]} />
-            <meshStandardMaterial color="#a9ad9e" metalness={0.62} roughness={0.35} />
-          </mesh>
-          <mesh position={[x, 0.13, -1.974]} rotation={[0, Math.PI, 0]}>
-            <circleGeometry args={[0.055, 12]} />
-            <meshBasicMaterial color="#101518" />
-          </mesh>
-        </group>
-      ))}
-      {[0.17, -0.17].map((x) => (
-        <mesh key={x} position={[x, 0.23, -0.88]}>
-          <boxGeometry args={[0.035, 0.02, 0.28]} />
-          <meshStandardMaterial color="#be9657" metalness={0.5} roughness={0.45} />
-        </mesh>
-      ))}
-      {[-1.22, -1.1, -0.98, -0.86].map((z) => (
-        <mesh key={z} position={[0, 0.245, z]}>
-          <boxGeometry args={[0.38, 0.025, 0.018]} />
-          <meshStandardMaterial color="#553b2b" roughness={0.8} />
-        </mesh>
-      ))}
-      <BeveledBox
-        args={[0.4, 0.34, 0.72]}
-        radius={0.09}
-        position={[0, -0.3, 0.39]}
-        rotation={[0.3, 0, 0]}
-      >
-        <meshStandardMaterial color="#8d552f" roughness={0.72} bumpScale={0.002}>
-          <SurfaceFinish variant="wood" repeat={1} />
-        </meshStandardMaterial>
-      </BeveledBox>
-      <BeveledBox
-        args={[0.2, 0.43, 0.29]}
-        radius={0.05}
-        position={[0, -0.38, -0.14]}
-        rotation={[0.42, 0, 0]}
-      >
-        <meshStandardMaterial color="#5c4131" roughness={0.82} />
-      </BeveledBox>
-      <group ref={muzzleFlash} position={[0, 0.16, -2.02]} visible={false} raycast={() => null}>
-        <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0, -0.225]} raycast={() => null}>
-          <coneGeometry args={[0.18, 0.45, 6]} />
-          <meshBasicMaterial
-            ref={flashMaterial}
-            alphaMap={flashTexture}
-            color="#fff1c8"
-            blending={AdditiveBlending}
-            toneMapped={false}
-            transparent
-            depthWrite={false}
-          />
-        </mesh>
-        <mesh position={[0, 0, -0.325]} rotation={[-Math.PI / 2, 0, 0]} raycast={() => null}>
-          <coneGeometry args={[0.29, 0.65, 5]} />
-          <meshBasicMaterial
-            ref={streakMaterial}
-            alphaMap={flashTexture}
-            color="#ff8d32"
-            opacity={0.8}
-            blending={AdditiveBlending}
-            toneMapped={false}
-            transparent
-            depthWrite={false}
-          />
-        </mesh>
-      </group>
-    </group>
+    </primitive>
   );
 }
 
-function FireInput({
+export function FireInput({
   active,
   fire,
   touchInput,
@@ -493,7 +372,7 @@ function FireInput({
   return null;
 }
 
-function ReloadInput({
+export function ReloadInput({
   active,
   reload,
   touchInput,

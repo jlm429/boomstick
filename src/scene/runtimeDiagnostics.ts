@@ -1,3 +1,4 @@
+import { Vector3, type Camera } from 'three';
 import type { AppPhase } from '../game/store';
 
 export const DEVELOPMENT_DIAGNOSTICS = {
@@ -32,6 +33,18 @@ declare global {
   interface Window {
     __BOOMSTICK_DIAGNOSTICS__?: RuntimeDiagnostics;
   }
+}
+
+const forward = new Vector3();
+
+export function cameraDiagnostics(camera: Camera): RuntimeDiagnostics {
+  const { position, rotation } = camera;
+  camera.getWorldDirection(forward);
+  return {
+    camera: [position.x, position.y, position.z],
+    cameraRotation: [rotation.x, rotation.y, rotation.z],
+    cameraForward: [forward.x, forward.y, forward.z],
+  };
 }
 
 const diagnostics: RuntimeDiagnostics = { physics: 'waiting' };
