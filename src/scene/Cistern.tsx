@@ -156,13 +156,7 @@ export function Cistern({
       if (transition === 'room') useAppStore.getState().enterRoom();
       if (transition === 'complete') useAppStore.getState().completeLevel();
       if (DEVELOPMENT_DIAGNOSTICS.enabled) {
-        reportRuntimeDiagnostics({
-          physics: 'waiting',
-          rigidBodies: 0,
-          colliders: 0,
-          player: undefined,
-          ...cameraDiagnostics(current.camera),
-        });
+        reportRuntimeDiagnostics(cameraDiagnostics(current.camera));
       }
     } catch {
       useAppStore.getState().failLevel();

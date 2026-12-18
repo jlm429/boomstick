@@ -28,6 +28,8 @@ import { loadWorld } from './assets';
 import { createCisternAudio } from './audio';
 import { createRecordings } from './recordings';
 
+const inputStallSeconds = 0.25;
+
 export async function loadCistern(
   renderer: WebGLRenderer,
   signal: AbortSignal,
@@ -119,11 +121,13 @@ export async function loadCistern(
       drawRoom();
       return inRoom ? undefined : 'room';
     }
-    look(invertY, dt === delta ? dt : 0);
-    if (dt !== delta) {
-      const before = dt > 0 ? performance.now() - dt * 1000 : Infinity;
+    look(invertY, delta);
+    if (!Number.isFinite(delta) || delta < 0 || delta >= inputStallSeconds) {
+      const before = dt === 0 ? Infinity : performance.now() - inputStallSeconds * 1000;
       clearPressedKeys(keys, before);
       input.clearFrameInput(before);
+    } else if (delta > MAX_FRAME_DELTA) {
+      input.consumeJump();
     }
     game += dt;
     const keyboard = movementVector(movementInput(keys));

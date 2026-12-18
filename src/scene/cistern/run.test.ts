@@ -1,7 +1,7 @@
 import type { WebGLRenderer } from 'three';
 import { expect, it, vi } from 'vitest';
 import type { RoomPlayer } from '../../game/cistern';
-import { createTouchInputState, pressKey } from '../../game/input';
+import { createTouchInputState, pressKey, releaseKey } from '../../game/input';
 import { setupEffectAudio } from '../effectAudio.test-support';
 import { loadCistern } from './run';
 
@@ -21,7 +21,7 @@ vi.mock('./assets', () => ({
   }),
 }));
 
-it('moves on fresh slow-frame input, caps time and drops stale movement after stalls', async () => {
+async function startRoom() {
   const input = createTouchInputState();
   const weapon = vi.fn();
   const run = await loadCistern(
@@ -36,13 +36,64 @@ it('moves on fresh slow-frame input, caps time and drops stale movement after st
     vi.fn(),
   );
   run.reset(true);
+  return { run, input, weapon };
+}
+
+it.each([10, 60, 110])(
+  'honors movement %i ms into successive 120 ms frames',
+  async (offset) => {
+    const { run, input } = await startRoom();
+    const now = vi.spyOn(performance, 'now');
+    let time = 0;
+    const step = (x: number, z: number) => {
+      time += 120;
+      now.mockReturnValue(time);
+      run.step(true, 0.12, false);
+      const [player] = roomFrame.mock.lastCall!;
+      expect(player.x).toBeCloseTo(x * 0.324);
+      expect(player.z).toBeCloseTo(z * 0.324);
+    };
+    try {
+      pressKey(run.keys, 'KeyW', true, time + offset);
+      step(0, -1);
+      step(0, -2);
+      releaseKey(run.keys, 'KeyW');
+      pressKey(run.keys, 'KeyS', true, time + offset);
+      step(0, -1);
+      releaseKey(run.keys, 'KeyS');
+      step(0, -1);
+      input.setMovement(1, 0, time + offset);
+      step(1, -1);
+      step(2, -1);
+      input.setMovement(-1, 0, time + offset);
+      step(1, -1);
+      input.setMovement(0, 0, time + offset);
+      step(1, -1);
+      pressKey(run.keys, 'KeyD', true, time + offset);
+      run.clear();
+      step(1, -1);
+      pressKey(run.keys, 'KeyA', true, time + offset);
+      run.reset(true);
+      step(0, 0);
+    } finally {
+      now.mockRestore();
+      run.dispose();
+    }
+  },
+);
+
+it('caps time and drops stale movement after stalls', async () => {
+  const { run, input, weapon } = await startRoom();
   const now = vi.spyOn(performance, 'now');
   try {
     expect(run.fire()).toBe(true);
     for (let i = 1; i <= 4; i++) {
       now.mockReturnValue(i * 120);
       if (i <= 2) pressKey(run.keys, 'KeyW', true, i * 120 - 10);
-      else input.setMovement(1, 0, i * 120 - 10);
+      else {
+        releaseKey(run.keys, 'KeyW');
+        input.setMovement(1, 0, i * 120 - 10);
+      }
       run.step(true, 0.12, false);
       const [player, elapsed] = roomFrame.mock.lastCall!;
       expect(elapsed).toBeCloseTo(i * 0.1);

@@ -1,7 +1,7 @@
 import type { BossStatus } from '../game/cisternBoss';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { Physics, useRapier } from '@react-three/rapier';
-import { Suspense, useCallback, useEffect, useRef, useState } from 'react';
+import { Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { ACESFilmicToneMapping, SRGBColorSpace, PCFShadowMap } from 'three';
 import { ARENA_RENDER_CONFIG } from '../game/arena';
 import {
@@ -61,9 +61,11 @@ function CanvasRegistration({ onCanvasReady }: Pick<GameViewportProps, 'onCanvas
 
 function RenderDiagnostics({
   stage,
+  runId,
   onContextChange,
 }: {
   stage: Stage;
+  runId: number;
   onContextChange: (lost: boolean) => void;
 }) {
   const { camera, gl, scene, size } = useThree();
@@ -91,13 +93,28 @@ function RenderDiagnostics({
   }, [gl, onContextChange]);
 
   useEffect(() => {
-    reportRuntimeDiagnostics({
-      canvas: [size.width, size.height],
-      drawCalls: undefined,
-      triangles: undefined,
-      sceneChildren: undefined,
-    });
-  }, [size.height, size.width, stage]);
+    reportRuntimeDiagnostics({ canvas: [size.width, size.height] });
+  }, [size.height, size.width]);
+
+  useLayoutEffect(
+    () => () => {
+      reportRuntimeDiagnostics({
+        camera: undefined,
+        cameraRotation: undefined,
+        cameraForward: undefined,
+        player: undefined,
+        input: undefined,
+        shotDirection: null,
+        physics: 'waiting',
+        rigidBodies: 0,
+        colliders: 0,
+        drawCalls: undefined,
+        triangles: undefined,
+        sceneChildren: undefined,
+      });
+    },
+    [stage, runId],
+  );
 
   useFrame(({ clock }, delta) => {
     if (!DEVELOPMENT_DIAGNOSTICS.enabled) return;
@@ -305,7 +322,7 @@ export function GameViewport({
       }}
     >
       <CanvasRegistration onCanvasReady={onCanvasReady} />
-      <RenderDiagnostics stage={stage} onContextChange={updateRendererContext} />
+      <RenderDiagnostics stage={stage} runId={runId} onContextChange={updateRendererContext} />
       {stage === 'training' ? (
         <>
           <ArenaVisuals />
