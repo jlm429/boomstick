@@ -128,7 +128,7 @@ Additional documentation can be found in the `docs` directory.
 
 ## Roadmap
 
-The first playable room of Level 1 loads after training. Defeat the Dredger and shoot the yellow gate switch to finish the room.
+After training, choose **Take the plunge** to enter the first room of Level 1. See [Controls and objectives](docs/controls.md) for the boss fight.
 
 Planned improvements include:
 

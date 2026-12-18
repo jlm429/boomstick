@@ -854,7 +854,8 @@ export function buildWorld(renderer, scene, model, maps, monster) {
   const gateDirection = V();
   function gateInView() {
     const center = gateDirection.copy(gateCenter).project(cam);
-    if (abs(center.x) >= 1 || abs(center.y) >= 1 || center.z >= 1 || center.z <= 0) return false;
+    if (abs(center.x) >= 1 || abs(center.y) >= 1 || center.z >= 1 || center.z <= 0)
+      return false;
     const distance = gateDirection.subVectors(gateCenter, cam.position).length();
     ray.set(cam.position, gateDirection.normalize());
     return (nearestSurface()?.distance ?? Infinity) >= distance;

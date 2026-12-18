@@ -35,7 +35,7 @@ automatically when it becomes ready.
 
 Open **Pause** with Escape or the touch button. Change **Invert Y** for mouse and touch look
 or toggle **Sound**, then **Resume** to continue in place. Invert Y is saved on this device.
-Sound applies to the current session.
+Returning to the main menu turns sound back on.
 
 During training, select **Restart** to return to the arena spawn and begin a fresh training
 run with full health, a restored weapon, restored lights and targets, and no zombie, or select
@@ -43,18 +43,22 @@ run with full health, a restored weapon, restored lights and targets, and no zom
 the game releases the mouse and shows **Training Complete**. Choose **Restart Training** for
 a fresh run or **Take the plunge** to enter the Cistern.
 
-Level 1 starts with a short descent into the well. The same click captures the mouse for the
-intro and the room. Use Space or tap **Skip** to take control early. The Dredger starts behind
-the gate. The yellow switch on the right jamb opens it when shot. Fire through the bars
-first for a safer fight. Releasing him early lets him charge, even if he is already wounded.
+On desktop, that click requests mouse capture for both the descent and the room. If the
+Cistern fails to load, select **Retry** or **Return to Main Menu**. Once loading finishes,
+the descent leads straight into the room. Press Space or tap **Skip** during the descent
+to take control early.
 
-Six headshots or twelve body shots bring him down. Each blast counts once. Watch his
+The Dredger starts behind the gate. Shoot the yellow switch on the right jamb to open it.
+Fire through the bars first for a safer fight. Releasing him early lets him charge, even
+if he is already wounded.
+
+Six headshots or twelve body shots bring him down. A blast can open the gate and damage
+the Dredger at the same time. Only the best hit on him counts per blast. Watch his
 health bar and move sideways or behind cover when **Dodge!** appears. Keep moving after a miss.
-He can chase again before his next swing. A punch costs
-35 health. A brief dim and a health loss message confirm when he connects. If he
-knocks you out, **Retry Level 1** starts a fresh fight.
+He can chase again before his next swing. Each punch deals 35 damage. A thud and a
+health loss message confirm when he connects.
 
-During Level 1, **Restart** in the pause menu replays the descent and resets the fight.
+Once Level 1 has loaded, **Restart** in the pause menu replays the descent and resets the fight.
 Defeat the Dredger and open the gate in either order to finish. At the ending, choose
 **Restart Room** or **Replay Intro**. To play training again, return to the main menu
 and select **Enter Arena**.
@@ -91,9 +95,9 @@ keeps the directional shading without dimming the view.
 
 Below half health, a faint red border grows stronger as health drops, reaching full strength
 at 5 health. At zero, the border disappears and movement, look, firing, and reload stop. The final
-hit cue fades during the roughly one-second camera drop and fade to black. The defeat screen
-then offers **Retry**, which restores a fresh run
-and resumes the selected control mode, or **Return to Main Menu**.
+hit cue fades as the screen goes black. In training, the camera also drops. Select **Retry**
+to restart training or **Retry Level 1** to restart the fight without the descent. Both
+restore the selected control mode. You can also choose **Return to Main Menu**.
 
 The shotgun starts each run with 10 rounds. Each valid shot consumes one round, and firing is
 disabled while the magazine is empty or a reload is in progress. Reloading takes 1.15 seconds
@@ -107,8 +111,10 @@ shots, shots during reload, and ignored reload attempts are silent.
 
 Effects become available after their audio assets finish loading. Sounds triggered while audio is
 loading or suspended are skipped rather than replayed later. Leaving the window or hiding the tab
-stops current effects. Returning to visible, active play attempts to restore audio; if the browser
-requires another gesture, a gameplay tap, click, or key press retries activation.
+stops current effects and pauses desktop play and all Level 1 sessions. Select **Resume**
+to continue. During touch training, returning to visible, active play attempts to restore
+audio automatically. If the browser requires another gesture, a gameplay tap, click, or
+key press retries activation.
 
 Shots play an impact sound when their nearest pellet collisions hit arena walls, obstacles, or
 targets. Each target's visible meter updates as hits reduce its health. Pellet damage scales smoothly

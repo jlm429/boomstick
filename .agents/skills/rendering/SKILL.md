@@ -23,7 +23,7 @@ Keep `ArenaVisuals` outside `Physics`. Physics startup must not remove the sky, 
 
 - [Cistern](../../../src/scene/Cistern.tsx) imports the [run](../../../src/scene/cistern/run.ts) on entry. Keep its priority 1 frame callback on the shared Canvas. It draws the world and separately lit weapon, warms up before starting the clock and draws the first room frame during the handoff.
 - Use [the original timeline](../../../src/game/cistern.ts) relative to `cutIn`. Cross each cue once, freeze on pause and handle Skip without replaying skipped audio. [Cinematic audio](../../../src/scene/cistern/audio.ts) and [recordings](../../../src/scene/cistern/recordings.ts) use the shared `EffectAudio` context. Clear old voices on reset.
-- Keep [assets](../../../src/scene/cistern/assets.ts) lazy and relative to `import.meta.env.BASE_URL`. Maintain [credits](../../../public/cistern/NOTICE.txt). On failure or exit, abort pending work and release owned models, textures, skeletons and mixers, including late arrivals. Drive the boss run cycle from actual travel.
+- Keep [assets](../../../src/scene/cistern/assets.ts) lazy and relative to `import.meta.env.BASE_URL`. Maintain [credits](../../../public/cistern/NOTICE.txt). On failure or exit, follow the [Cistern cleanup rules](../../../docs/architecture.md) for downloads and late arrivals. Drive the boss run cycle from actual travel.
 
 ## Rendering changes
 
