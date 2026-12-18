@@ -291,15 +291,17 @@ export function Shotgun({
     } else if (lifeState === 'dead') {
       deathElapsedRef.current = DEATH_SEQUENCE_SECONDS;
     }
-    if (renderedShotId.current !== shotIdRef.current) {
+    const newShot = renderedShotId.current !== shotIdRef.current;
+    if (newShot) {
       renderedShotId.current = shotIdRef.current;
       recoil.current = 1;
       flash.current = 1;
     }
     recoil.current = Math.max(0, recoil.current - delta * 6);
-    if (lifeState !== 'alive' || (active && delta > 0.1)) flash.current = 0;
+    if (lifeState !== 'alive') flash.current = 0;
     else if (active && Number.isFinite(delta) && delta > 0) {
-      flash.current = Math.max(0, flash.current - delta / MUZZLE_FLASH_SECONDS);
+      const fade = delta / MUZZLE_FLASH_SECONDS;
+      flash.current = newShot && fade >= 1 ? 1 : Math.max(0, flash.current - fade);
     }
     gun.pulse(flash.current, renderedShotId.current);
     if (muzzleLight.current) muzzleLight.current.intensity = flash.current * 8;

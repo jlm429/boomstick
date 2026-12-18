@@ -345,13 +345,15 @@ export function App() {
           <span>Level 1 · The Cistern</span>Mind the drop…
         </div>
       )}
-      {stage === 'intro' && gameplayActive && (
+      {gameplayActive && (stage === 'intro' || (stage === 'loading' && touchControls)) && (
         <div className="intro-controls">
           {touchControls ? (
             <>
-              <button className="button" onClick={enterRoom}>
-                Skip
-              </button>
+              {stage === 'intro' && (
+                <button className="button" onClick={enterRoom}>
+                  Skip
+                </button>
+              )}
               <button className="button" onClick={pauseSession}>
                 Pause
               </button>

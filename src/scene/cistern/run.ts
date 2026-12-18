@@ -126,8 +126,6 @@ export async function loadCistern(
       const before = dt === 0 ? Infinity : performance.now() - inputStallSeconds * 1000;
       clearPressedKeys(keys, before);
       input.clearFrameInput(before);
-    } else if (delta > MAX_FRAME_DELTA) {
-      input.consumeJump();
     }
     game += dt;
     const keyboard = movementVector(movementInput(keys));

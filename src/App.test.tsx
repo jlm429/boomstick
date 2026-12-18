@@ -596,6 +596,28 @@ describe('App navigation', () => {
     expect(useAppStore.getState()).toMatchObject({ stage: 'loading', hasPointerLock: true });
   });
 
+  it('lets touch players pause, resume and leave a pending level load', () => {
+    setTouchControls(true);
+    render(<App />);
+    const click = (name: string) => fireEvent.click(screen.getByRole('button', { name }));
+    click('Enter Arena');
+    click('Enter Arena');
+    fireEvent.click(screen.getByTestId('remove-zombie'));
+    click('Take the plunge');
+    expect(screen.queryByRole('button', { name: 'Skip' })).toBeNull();
+    click('Pause');
+    expect(useAppStore.getState()).toMatchObject({ phase: 'paused', stage: 'loading' });
+    click('Resume');
+    act(() => useAppStore.getState().failLevel());
+    click('Retry');
+    click('Pause');
+    click('Return to Main Menu');
+    expect(screen.queryByTestId('game-viewport')).toBeNull();
+    act(() => useAppStore.getState().levelReady());
+    expect(useAppStore.getState()).toMatchObject({ phase: 'main-menu', stage: 'training' });
+    expect(requestPointerLock).not.toHaveBeenCalled();
+  });
+
   it('uses the touch session throughout the descent and room without acquiring lock', () => {
     setTouchControls(true);
     render(<App />);

@@ -26,6 +26,7 @@ export function firstPerson(scene: T.Scene, camera: T.PerspectiveCamera) {
   lamp.position.copy(flash.position);
   model.add(lamp);
   const pose = reloadPoseAt(0);
+  let renderedShotId = 0;
   return {
     model,
     update(
@@ -42,7 +43,9 @@ export function firstPerson(scene: T.Scene, camera: T.PerspectiveCamera) {
       model.translateX(pose.positionX);
       model.translateY(-0.52 + pose.positionY + recoil * 0.06 - 0.87 * lower);
       model.translateZ(-1.15 + pose.positionZ + recoil * 0.16);
-      lamp.intensity = pulse(Math.max(0, 1 - age / MUZZLE_FLASH_SECONDS), shotId) * 8;
+      const flashAge = shotId > renderedShotId ? 0 : age;
+      renderedShotId = shotId;
+      lamp.intensity = pulse(Math.max(0, 1 - flashAge / MUZZLE_FLASH_SECONDS), shotId) * 8;
       if (model.visible) {
         worldFlash.intensity = lamp.intensity;
         if (lamp.intensity > 0) flash.getWorldPosition(worldFlash.position);
