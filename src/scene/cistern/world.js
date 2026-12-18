@@ -852,9 +852,14 @@ export function buildWorld(renderer, scene, model, maps, monster) {
     beacon.intensity = 4 + 42 * lift;
     aura.material.opacity = 0.12 + 0.65 * lift;
   }
+  const gateCenter = V(0, W + 1.92, -10.46);
+  const gateDirection = V();
   function gateInView() {
-    const center = V(0, W + 1.92, -10.46).project(cam);
-    return abs(center.x) < 1 && abs(center.y) < 1 && center.z < 1 && center.z > 0;
+    const center = gateDirection.copy(gateCenter).project(cam);
+    if (abs(center.x) >= 1 || abs(center.y) >= 1 || center.z >= 1 || center.z <= 0) return false;
+    const distance = gateDirection.subVectors(gateCenter, cam.position).length();
+    ray.set(cam.position, gateDirection.normalize());
+    return (nearestSurface()?.distance ?? Infinity) >= distance;
   }
   monster.scale.setScalar(2.2);
   put(hall, monster, 0.19, 0.2, -12.49);
@@ -1372,7 +1377,6 @@ export function buildWorld(renderer, scene, model, maps, monster) {
   for (const obj of shaft.children.slice(-1)) collect(obj);
   for (const o of hall.children)
     if (
-      o !== grille &&
       o.isGroup &&
       o.children.some((g) => g.isMesh && g.material === iron) &&
       !o.children.some((g) => g.isPointLight) &&
@@ -1385,6 +1389,10 @@ export function buildWorld(renderer, scene, model, maps, monster) {
       o.geometry.boundsTree ??= new MeshBVH(o.geometry);
       o.raycast = acceleratedRaycast;
     }
+  }
+
+  function nearestSurface() {
+    return ray.intersectObjects(surfaces, false).find(({ object }) => object.visible);
   }
 
   function draw() {
@@ -1441,7 +1449,7 @@ export function buildWorld(renderer, scene, model, maps, monster) {
       hitSwitch = false;
     for (const [u, v] of pelletOffsets()) {
       ray.set(cam.position, V(u, v, -1).normalize().applyQuaternion(cam.quaternion));
-      const contact = ray.intersectObjects(surfaces, false)[0];
+      const contact = nearestSurface();
       let nearest = contact?.distance ?? Infinity;
       let zone = null;
       if (alive)
@@ -1462,7 +1470,7 @@ export function buildWorld(renderer, scene, model, maps, monster) {
       if (!first) first = contact;
       if (o.parent === housing || o.parent === button || o.parent === chevrons) {
         hitSwitch = true;
-      } else if (o !== pool) {
+      } else if (o !== pool && o.parent !== grille) {
         let m = marks[markIndex++ % marks.length];
         m.visible = true;
         m.position.copy(contact.point);

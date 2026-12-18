@@ -98,10 +98,7 @@ export async function loadCistern(
   }
 
   function step(inRoom: boolean, delta: number, invertY: boolean) {
-    const dt =
-      !Number.isFinite(delta) || delta < 0 || (room && delta > MAX_FRAME_DELTA)
-        ? 0
-        : Math.min(delta, MAX_FRAME_DELTA);
+    const dt = Number.isFinite(delta) ? Math.max(0, Math.min(delta, MAX_FRAME_DELTA)) : 0;
     ambient += dt;
     if (!room) {
       world.animate(gate.advance(dt));
@@ -122,7 +119,7 @@ export async function loadCistern(
       drawRoom();
       return inRoom ? undefined : 'room';
     }
-    look(invertY, dt);
+    look(invertY, dt === delta ? dt : 0);
     if (dt !== delta) {
       clearPressedKeys(keys);
       input.clearFrameInput();

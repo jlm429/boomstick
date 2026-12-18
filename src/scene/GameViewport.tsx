@@ -2,7 +2,7 @@ import type { BossStatus } from '../game/cisternBoss';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { Physics, useRapier } from '@react-three/rapier';
 import { Suspense, useCallback, useEffect, useRef, useState } from 'react';
-import { ACESFilmicToneMapping, SRGBColorSpace, PCFShadowMap, Vector3 } from 'three';
+import { ACESFilmicToneMapping, SRGBColorSpace, PCFShadowMap } from 'three';
 import { ARENA_RENDER_CONFIG } from '../game/arena';
 import {
   areAllTrainingZombiesRemoved,
@@ -22,7 +22,11 @@ import type { Stage } from '../game/store';
 import { Cistern } from './Cistern';
 import { Player } from './Player';
 import { canvasDprForTouchControls } from './renderQuality';
-import { DEVELOPMENT_DIAGNOSTICS, reportRuntimeDiagnostics } from './runtimeDiagnostics';
+import {
+  cameraDiagnostics,
+  DEVELOPMENT_DIAGNOSTICS,
+  reportRuntimeDiagnostics,
+} from './runtimeDiagnostics';
 import { TrainingZombieEncounter } from './TrainingZombieEncounter';
 import { ZombieAssetWarmup } from './Zombie';
 import { preloadZombieAssets } from './zombieAssets';
@@ -44,8 +48,6 @@ type GameViewportProps = {
   touchControls: boolean;
 };
 
-const diagnosticCameraForward = new Vector3();
-
 function CanvasRegistration({ onCanvasReady }: Pick<GameViewportProps, 'onCanvasReady'>) {
   const { gl } = useThree();
 
@@ -57,7 +59,13 @@ function CanvasRegistration({ onCanvasReady }: Pick<GameViewportProps, 'onCanvas
   return null;
 }
 
-function RenderDiagnostics({ onContextChange }: { onContextChange: (lost: boolean) => void }) {
+function RenderDiagnostics({
+  stage,
+  onContextChange,
+}: {
+  stage: Stage;
+  onContextChange: (lost: boolean) => void;
+}) {
   const { camera, gl, scene, size } = useThree();
   const frameCount = useRef(0);
   const lastSample = useRef(0);
@@ -92,15 +100,8 @@ function RenderDiagnostics({ onContextChange }: { onContextChange: (lost: boolea
     if (clock.elapsedTime - lastSample.current < DEVELOPMENT_DIAGNOSTICS.sampleIntervalSeconds)
       return;
     lastSample.current = clock.elapsedTime;
-    camera.getWorldDirection(diagnosticCameraForward);
     reportRuntimeDiagnostics({
-      camera: [camera.position.x, camera.position.y, camera.position.z],
-      cameraRotation: [camera.rotation.x, camera.rotation.y, camera.rotation.z],
-      cameraForward: [
-        diagnosticCameraForward.x,
-        diagnosticCameraForward.y,
-        diagnosticCameraForward.z,
-      ],
+      ...(stage === 'training' && cameraDiagnostics(camera)),
       canvas: [size.width, size.height],
       drawCalls: gl.info.render.calls,
       triangles: gl.info.render.triangles,
@@ -297,7 +298,7 @@ export function GameViewport({
       }}
     >
       <CanvasRegistration onCanvasReady={onCanvasReady} />
-      <RenderDiagnostics onContextChange={updateRendererContext} />
+      <RenderDiagnostics stage={stage} onContextChange={updateRendererContext} />
       {stage === 'training' ? (
         <>
           <ArenaVisuals />

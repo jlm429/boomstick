@@ -8,7 +8,11 @@ import { useAppStore, type Stage } from '../game/store';
 import { useEffectAudio } from './AudioContext';
 import { FireInput, ReloadInput } from './CombatScene';
 import type { loadCistern } from './cistern/run';
-import { DEVELOPMENT_DIAGNOSTICS, reportRuntimeDiagnostics } from './runtimeDiagnostics';
+import {
+  cameraDiagnostics,
+  DEVELOPMENT_DIAGNOSTICS,
+  reportRuntimeDiagnostics,
+} from './runtimeDiagnostics';
 
 type Run = Awaited<ReturnType<typeof loadCistern>>;
 
@@ -152,14 +156,12 @@ export function Cistern({
       if (transition === 'room') useAppStore.getState().enterRoom();
       if (transition === 'complete') useAppStore.getState().completeLevel();
       if (DEVELOPMENT_DIAGNOSTICS.enabled) {
-        const { position, rotation } = current.camera;
         reportRuntimeDiagnostics({
           physics: 'waiting',
           rigidBodies: 0,
           colliders: 0,
           player: undefined,
-          camera: [position.x, position.y, position.z],
-          cameraRotation: [rotation.x, rotation.y, rotation.z],
+          ...cameraDiagnostics(current.camera),
         });
       }
     } catch {
