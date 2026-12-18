@@ -46,7 +46,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-it.each(['abort', 'failure'])(
+it.each(['abort', 'abort during parse', 'failure'])(
   'releases partial and late assets on %s and allows retry',
   async (reason) => {
     const renderer = {} as WebGLRenderer;
@@ -56,13 +56,17 @@ it.each(['abort', 'failure'])(
     let finishModel!: (value: GLTF) => void;
     const pendingModel = new Promise<GLTF>((resolve) => (finishModel = resolve));
     const models = vi
-      .spyOn(GLTFLoader.prototype, 'loadAsync')
+      .spyOn(GLTFLoader.prototype, 'parseAsync')
       .mockResolvedValueOnce(rowan.gltf)
       .mockReturnValueOnce(reason === 'abort' ? Promise.resolve(monster.gltf) : pendingModel);
     const cancelled = vi.fn();
     let fail!: (error: Error) => void;
-    const response = { ok: true, blob: async () => new Blob() };
-    const fetchImage = vi
+    const response = {
+      ok: true,
+      blob: async () => new Blob(),
+      arrayBuffer: async () => new ArrayBuffer(8),
+    };
+    const fetchAsset = vi
       .fn()
       .mockResolvedValue(response)
       .mockImplementationOnce(
@@ -75,8 +79,8 @@ it.each(['abort', 'failure'])(
           }),
       );
     if (reason === 'failure')
-      fetchImage.mockReturnValueOnce(new Promise((_, reject) => (fail = reject)));
-    vi.stubGlobal('fetch', fetchImage);
+      fetchAsset.mockReturnValueOnce(new Promise((_, reject) => (fail = reject)));
+    vi.stubGlobal('fetch', fetchAsset);
     vi.stubGlobal('ImageBitmap', Bitmap);
     const images: Bitmap[] = [];
     let finishDecode!: (image: Bitmap) => void;
@@ -91,10 +95,15 @@ it.each(['abort', 'failure'])(
     vi.stubGlobal('createImageBitmap', decode);
     const dispose = vi.spyOn(Texture.prototype, 'dispose');
     const loading = loadWorld(renderer, controller.signal);
-    await vi.waitFor(() => expect(images).toHaveLength(reason === 'abort' ? 16 : 15));
-    if (reason === 'abort') controller.abort();
-    else fail(new Error('JPEG failed'));
-    await expect(loading).rejects.toThrow(reason === 'abort' ? /abort/i : 'JPEG failed');
+    await vi.waitFor(() => expect(images).toHaveLength(reason === 'failure' ? 15 : 16));
+    expect(models).toHaveBeenCalledTimes(2);
+    const parser = models.mock.contexts[1] as GLTFLoader;
+    const embedded = parser.manager.abortController.signal;
+    if (reason === 'failure') fail(new Error('JPEG failed'));
+    else controller.abort();
+    await expect(loading).rejects.toThrow(reason === 'failure' ? 'JPEG failed' : /abort/i);
+    expect(embedded.aborted).toBe(false);
+    for (const [, options] of fetchAsset.mock.calls) expect(options.signal.aborted).toBe(true);
     expect(cancelled).toHaveBeenCalledOnce();
     expect(rowan.disposed).toHaveBeenCalledOnce();
     expect(monster.disposed).toHaveBeenCalledTimes(reason === 'abort' ? 1 : 0);

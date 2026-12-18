@@ -102,11 +102,11 @@ export function createGateFight(
         // The punch recording peaks 63 ms after it starts.
         const impact = contact - 0.063 * swingSpeed;
         punch = !!player && before < impact && swing >= impact;
-        if (player && nextGrowl <= 0 && distance(position, player) < 9) {
+        if (dt > 0 && player && nextGrowl <= 0 && distance(position, player) < 9) {
           growl = true;
           nextGrowl = 5;
         }
-      } else {
+      } else if (dt > 0) {
         const range = distance(position, player);
         const clear = clearPath(position, player, walls);
         // Turn in place once in reach. Steering toward the doorway at

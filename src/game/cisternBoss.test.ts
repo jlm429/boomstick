@@ -9,6 +9,31 @@ const kill = (gate: ReturnType<typeof create>) => {
 };
 
 describe('the Dredger', () => {
+  it('keeps a gated growl available through paused redraws', () => {
+    const gate = create();
+    const player = createRoomPlayer();
+    player.z = -9.2;
+    expect(gate.advance(0, player).growl).toBe(false);
+    expect(gate.advance(1 / 60, player).growl).toBe(true);
+    expect(gate.advance(1 / 60, player).growl).toBe(false);
+  });
+
+  it('waits for resume to start a close attack and play its growl', () => {
+    const gate = create();
+    const player = createRoomPlayer();
+    gate.release();
+    const tick = () => gate.advance(1 / 60, player);
+    let pose = tick();
+    for (let i = 0; i < 420 && Math.hypot(pose.position.x, pose.position.z) > 2.04; i++)
+      pose = tick();
+    expect(pose.windup).toBe(false);
+    expect(gate.advance(0, player)).toEqual(pose);
+    expect(gate.advance(0, player)).toEqual(pose);
+    expect(gate.status.windup).toBe(false);
+    expect(tick()).toMatchObject({ windup: true, growl: true });
+    expect(tick()).toMatchObject({ windup: true, growl: false });
+  });
+
   it('swings continuously behind bars, never damages through them and pauses mid swing', () => {
     const gate = create(),
       player = createRoomPlayer();

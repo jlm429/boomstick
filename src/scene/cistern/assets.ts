@@ -4,7 +4,6 @@ import {
   SRGBColorSpace,
   InstancedMesh,
   Light,
-  LoadingManager,
   LoopOnce,
   Material,
   Mesh,
@@ -57,8 +56,7 @@ export function disposeWorld(scene: Object3D, textures = new Set<Texture>()) {
 
 export async function loadWorld(renderer: WebGLRenderer, signal: AbortSignal) {
   signal.throwIfAborted();
-  const manager = new LoadingManager();
-  const controller = manager.abortController;
+  const controller = new AbortController();
   const requests = controller.signal;
   const abort = () => controller.abort();
   const cancelled = new Promise<never>((_, reject) => {
@@ -68,9 +66,17 @@ export async function loadWorld(renderer: WebGLRenderer, signal: AbortSignal) {
   const scene = new Scene();
   const base = import.meta.env.BASE_URL + 'cistern/';
   const ownedTextures = new Set<Texture>();
-  const models = new GLTFLoader(manager);
+  const models = new GLTFLoader();
+  async function download(name: string) {
+    const response = await fetch(base + name, { signal: requests });
+    if (!response.ok) throw new Error('Cistern asset load failed');
+    return response;
+  }
   async function loadModel(name: string) {
-    const gltf = await models.loadAsync(base + name);
+    const response = await download(name);
+    const data = await response.arrayBuffer();
+    requests.throwIfAborted();
+    const gltf = await models.parseAsync(data, base);
     if (requests.aborted) {
       disposeWorld(gltf.scene);
       throw requests.reason;
@@ -89,8 +95,7 @@ export async function loadWorld(renderer: WebGLRenderer, signal: AbortSignal) {
   ].map(async (name) => {
     const textures = await Promise.all(
       ['color', 'normal', 'arm'].map(async (kind) => {
-        const response = await fetch(base + name + '_' + kind + '.jpg', { signal: requests });
-        if (!response.ok) throw new Error('Cistern texture load failed');
+        const response = await download(name + '_' + kind + '.jpg');
         const blob = await response.blob();
         requests.throwIfAborted();
         const image = await createImageBitmap(blob, {
