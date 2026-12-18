@@ -110,7 +110,7 @@ export async function loadCistern(
         audio.audioFrame(before, elapsed);
         if (before < hit && elapsed >= hit) recordings.landing();
         if (elapsed < endTime) {
-          world.frame(elapsed, ambient);
+          world.frame(elapsed, ambient, before);
           return;
         }
       }

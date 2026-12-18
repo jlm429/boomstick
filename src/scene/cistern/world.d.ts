@@ -12,7 +12,7 @@ export function buildWorld(
   blockers: readonly Blocker[];
   bossBlockers: readonly Blocker[];
   cam: PerspectiveCamera;
-  frame: (time: number, ambient: number) => void;
+  frame: (time: number, ambient: number, previous: number) => void;
   roomFrame: (
     player: RoomPlayer,
     ambient: number,

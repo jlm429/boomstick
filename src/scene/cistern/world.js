@@ -1121,7 +1121,7 @@ export function buildWorld(renderer, scene, model, maps, monster) {
   }
   const rotate = (pitch, yaw, roll) =>
     new T.Quaternion().setFromEuler(new T.Euler(pitch, yaw, roll, 'YXZ'));
-  function frame(t, clock, render = true) {
+  function frame(t, clock, previous = t, render = true) {
     const E = (a, b) => ease(a, b, t),
       D = t - shot,
       H = t - hit;
@@ -1230,7 +1230,11 @@ export function buildWorld(renderer, scene, model, maps, monster) {
     }
     flare.intensity = impact < 0 ? 0 : 5.8 * exp(-impact * 19);
     heldGun.flash.getWorldPosition(flash.position);
-    const blast = heldGun.pulse(D < 0 ? 0 : max(0, 1 - D / MUZZLE_FLASH_SECONDS), 1);
+    const flashAge = previous < shot && D >= MUZZLE_FLASH_SECONDS ? 0 : D;
+    const blast = heldGun.pulse(
+      flashAge < 0 ? 0 : max(0, 1 - flashAge / MUZZLE_FLASH_SECONDS),
+      1,
+    );
     flash.intensity = blast * 10;
     muzzleGlow.material.opacity = blast * 1.47;
     mist.visible = H > 0 && H < 0.92;
@@ -1512,7 +1516,7 @@ export function buildWorld(renderer, scene, model, maps, monster) {
     for (const mark of marks) mark.visible = false;
     burst.visible = false;
     if (room) {
-      frame(endTime, 0, false);
+      frame(endTime, 0, endTime, false);
       shaft.children.forEach((o, j) => (o.visible = j === shaft.children.length - 1));
       shaft.visible = true;
       key.position.set(-1.28, W + 6, 1.54);
@@ -1535,7 +1539,7 @@ export function buildWorld(renderer, scene, model, maps, monster) {
     for (const t of [shot + 0.046, 3.5, 4.6, 5.04, hit + 0.24, 5.85]) frame(t, t);
     burst.visible = true;
     burst.position.set(0, W + 1.37, -7);
-    frame(endTime, 0, false);
+    frame(endTime, 0, endTime, false);
     fps.update(0, 4, 1, 0, flash);
     draw();
     burst.visible = false;
