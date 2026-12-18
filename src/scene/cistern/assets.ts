@@ -11,7 +11,7 @@ import {
   Scene,
   SkinnedMesh,
   Texture,
-  TextureLoader,
+  type Skeleton,
   type Object3D,
   type BufferGeometry,
   type WebGLRenderer,
@@ -21,14 +21,15 @@ import type { GatePose } from '../../game/cisternBoss';
 import { buildWorld } from './world.js';
 
 // All of these objects belong to one visit, including both guns and the GLB.
-export function disposeWorld(scene: Object3D) {
+export function disposeWorld(scene: Object3D, textures = new Set<Texture>()) {
   const materials = new Set<Material>();
-  const textures = new Set<Texture>();
+  const skeletons = new Set<Skeleton>();
+  const images = new Set<ImageBitmap>();
   const geometries = new Set<BufferGeometry>();
   scene.traverse((node) => {
     if (node instanceof Light) node.dispose();
     if (node instanceof InstancedMesh) node.dispose();
-    if (node instanceof SkinnedMesh) node.skeleton.dispose();
+    if (node instanceof SkinnedMesh) skeletons.add(node.skeleton);
     // Sprites share Three's built-in quad. Only their material is owned here.
     if ('geometry' in node && !('isSprite' in node))
       geometries.add(node.geometry as BufferGeometry);
@@ -37,6 +38,7 @@ export function disposeWorld(scene: Object3D) {
       for (const item of Array.isArray(material) ? material : [material]) materials.add(item);
     }
   });
+  for (const skeleton of skeletons) skeleton.dispose();
   for (const material of materials) {
     for (const value of Object.values(material))
       if (value instanceof Texture) textures.add(value);
@@ -45,26 +47,33 @@ export function disposeWorld(scene: Object3D) {
   for (const texture of textures) {
     texture.dispose();
     if (typeof ImageBitmap !== 'undefined' && texture.image instanceof ImageBitmap)
-      texture.image.close();
+      images.add(texture.image);
   }
+  textures.clear();
+  for (const image of images) image.close();
   for (const geometry of geometries) geometry.dispose();
   scene.clear();
 }
 
 export async function loadWorld(renderer: WebGLRenderer, signal: AbortSignal) {
+  signal.throwIfAborted();
   const manager = new LoadingManager();
-  const abort = () => manager.abort();
+  const controller = manager.abortController;
+  const requests = controller.signal;
+  const abort = () => controller.abort();
+  const cancelled = new Promise<never>((_, reject) => {
+    requests.addEventListener('abort', () => reject(requests.reason), { once: true });
+  });
   signal.addEventListener('abort', abort, { once: true });
   const scene = new Scene();
   const base = import.meta.env.BASE_URL + 'cistern/';
-  const loader = new TextureLoader(manager);
+  const ownedTextures = new Set<Texture>();
   const models = new GLTFLoader(manager);
-  let failed = false;
   async function loadModel(name: string) {
     const gltf = await models.loadAsync(base + name);
-    if (failed || signal.aborted) {
+    if (requests.aborted) {
       disposeWorld(gltf.scene);
-      throw new Error('Level loading cancelled');
+      throw requests.reason;
     }
     scene.add(gltf.scene);
     return gltf;
@@ -80,7 +89,22 @@ export async function loadWorld(renderer: WebGLRenderer, signal: AbortSignal) {
   ].map(async (name) => {
     const textures = await Promise.all(
       ['color', 'normal', 'arm'].map(async (kind) => {
-        const map = await loader.loadAsync(base + name + '_' + kind + '.jpg');
+        const response = await fetch(base + name + '_' + kind + '.jpg', { signal: requests });
+        if (!response.ok) throw new Error('Cistern texture load failed');
+        const blob = await response.blob();
+        requests.throwIfAborted();
+        const image = await createImageBitmap(blob, {
+          imageOrientation: 'flipY',
+          premultiplyAlpha: 'none',
+          colorSpaceConversion: 'none',
+        });
+        if (requests.aborted) {
+          image.close();
+          throw requests.reason;
+        }
+        const map = new Texture(image);
+        ownedTextures.add(map);
+        map.needsUpdate = true;
         map.wrapS = map.wrapT = RepeatWrapping;
         map.anisotropy = 4;
         if (kind === 'color') map.colorSpace = SRGBColorSpace;
@@ -90,12 +114,11 @@ export async function loadWorld(renderer: WebGLRenderer, signal: AbortSignal) {
     maps.set(name, textures);
   });
   try {
-    const [{ scene: model }, monster] = await Promise.all([
-      loadModel('Rowan.glb'),
-      loadModel('gate.glb'),
-      ...loads,
+    const [{ scene: model }, monster] = await Promise.race([
+      Promise.all([loadModel('Rowan.glb'), loadModel('gate.glb'), ...loads]),
+      cancelled,
     ]);
-    signal.throwIfAborted();
+    requests.throwIfAborted();
     const world = buildWorld(renderer, scene, model, (name) => maps.get(name)!, monster.scene);
     const mixer = new AnimationMixer(monster.scene);
     const action = (name: string) => {
@@ -142,13 +165,12 @@ export async function loadWorld(renderer: WebGLRenderer, signal: AbortSignal) {
       dispose: () => {
         mixer.stopAllAction();
         mixer.uncacheRoot(monster.scene);
-        disposeWorld(scene);
+        disposeWorld(scene, ownedTextures);
       },
     };
   } catch (error) {
-    failed = true;
     abort();
-    disposeWorld(scene);
+    disposeWorld(scene, ownedTextures);
     throw error;
   } finally {
     signal.removeEventListener('abort', abort);

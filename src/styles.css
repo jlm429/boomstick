@@ -828,7 +828,7 @@ h2 {
   max-height: calc(100dvh - 2rem);
   padding: 1.2rem;
   overflow-y: auto;
-  transform: translate(-50%, 48px);
+  translate: -50% 48px;
   color: #c9f8ff;
   background: #06111bb8;
   border: 1px solid #7ce6f047;
@@ -1192,13 +1192,13 @@ h2 {
   }
 }
 .has-touch-controls .entry-prompt {
-  transform: translate(-50%, -50%);
+  translate: -50% -50%;
 }
 @media (max-height: 680px) {
   .entry-prompt {
     gap: 0.5rem;
     padding: 0.85rem;
-    transform: translate(-50%, -50%);
+    translate: -50% -50%;
   }
 }
 @media (max-height: 420px) {
@@ -1339,7 +1339,7 @@ h2 {
   bottom: min(27%, calc(50% - 5.75rem));
   left: 50%;
   right: auto;
-  transform: translateX(-50%);
+  translate: -50%;
   width: max-content;
 }
 @media (max-height: 420px) {
