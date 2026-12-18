@@ -4,7 +4,7 @@ import * as T from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { MeshBVH, acceleratedRaycast } from 'three-mesh-bvh';
-import { cutIn, shot, hit, endTime, ground } from '../../game/cistern';
+import { cutIn, shot, hit, endTime, ground, smoothStep } from '../../game/cistern';
 import { pelletOffsets } from '../../game/shooting';
 import { createShotgunModel, MUZZLE_FLASH_SECONDS } from '../shotgunModel';
 import { makeRig } from './rowan.js';
@@ -27,9 +27,7 @@ export function buildWorld(renderer, scene, model, maps, monster) {
   }
   const r = (a, b) => a + (b - a) * rand(),
     mix = (a, b, f) => a + (b - a) * f,
-    cl = (x) => min(1, max(0, x)),
-    smooth = (f) => cl(f) ** 2 * (3 - 2 * cl(f)),
-    ease = (a, b, t) => smooth((t - a) / (b - a));
+    cl = (x) => min(1, max(0, x));
   function put(p, o, x = 0, y = 0, z = 0) {
     p.add(o);
     o.position.set(x, y, z);
@@ -846,7 +844,7 @@ export function buildWorld(renderer, scene, model, maps, monster) {
     // The Death take rolls below the origin as the body lands.
     monster.position.set(
       position.x,
-      ground(position.x, position.z) + 0.005 + 0.17 * ease(1.95, 2.45, death),
+      ground(position.x, position.z) + 0.005 + 0.17 * smoothStep(1.95, 2.45, death),
       position.z,
     );
     beacon.intensity = 4 + 42 * lift;
@@ -976,7 +974,8 @@ export function buildWorld(renderer, scene, model, maps, monster) {
       paths.forEach(([vx, vy, vz, delay, size], i) => {
         let t = dt - delay,
           y = vy * t - 5.4 * t * t;
-        let k = t < 0 ? 0 : wet ? (y < 0 ? 0 : 1 - ease(0.48, 1.07, t)) : cl(1 - t / 0.76);
+        let k =
+          t < 0 ? 0 : wet ? (y < 0 ? 0 : 1 - smoothStep(0.48, 1.07, t)) : cl(1 - t / 0.76);
         o.position.set(vx * t, y, vz * t);
         o.scale.set(size * k, k * size * (wet ? 1.71 : 5.8), size * k);
         o.quaternion.setFromUnitVectors(Y, V(vx, vy - 10.8 * t, vz).normalize());
@@ -1122,7 +1121,7 @@ export function buildWorld(renderer, scene, model, maps, monster) {
   const rotate = (pitch, yaw, roll) =>
     new T.Quaternion().setFromEuler(new T.Euler(pitch, yaw, roll, 'YXZ'));
   function frame(t, clock, previous = t, render = true) {
-    const E = (a, b) => ease(a, b, t),
+    const E = (a, b) => smoothStep(a, b, t),
       D = t - shot,
       H = t - hit;
     const wide = E(0.16, 1.87),

@@ -6,6 +6,7 @@ import { setupEffectAudio } from '../effectAudio.test-support';
 import { loadCistern } from './run';
 
 const roomFrame = vi.fn<(player: RoomPlayer, ambient: number) => void>();
+const fire = vi.fn((): { hitSwitch?: boolean; hitMonster?: 'head' | 'body' } => ({}));
 
 vi.mock('./assets', () => ({
   loadWorld: async () => ({
@@ -15,7 +16,7 @@ vi.mock('./assets', () => ({
     bossBlockers: [],
     animate: vi.fn(),
     reset: vi.fn(),
-    fire: () => ({}),
+    fire,
     roomFrame,
     dispose: vi.fn(),
   }),
@@ -24,6 +25,8 @@ vi.mock('./assets', () => ({
 async function startRoom() {
   const input = createTouchInputState();
   const weapon = vi.fn();
+  const hit = vi.fn();
+  const boss = vi.fn();
   const run = await loadCistern(
     {} as WebGLRenderer,
     new AbortController().signal,
@@ -31,13 +34,39 @@ async function startRoom() {
     input,
     weapon,
     vi.fn(),
-    vi.fn(),
-    vi.fn(),
+    hit,
+    boss,
     vi.fn(),
   );
   run.reset(true);
-  return { run, input, weapon };
+  boss.mockClear();
+  return { run, input, weapon, hit, boss };
 }
+
+it.each(['head', 'body'] as const)(
+  'confirms a switch and %s hit once per blast',
+  async (zone) => {
+    const { run, hit, boss } = await startRoom();
+    try {
+      for (let shot = 1; shot <= 2; shot++) {
+        fire.mockReturnValueOnce({ hitSwitch: true, hitMonster: zone });
+        expect(run.fire()).toBe(true);
+        expect(hit).toHaveBeenCalledTimes(shot);
+        expect(boss).toHaveBeenCalledTimes(shot);
+        expect(boss).toHaveBeenLastCalledWith(
+          expect.objectContaining({
+            released: true,
+            hit: zone,
+            health: 120 - shot * (zone === 'head' ? 20 : 10),
+          }),
+        );
+        for (let i = 0; i < 4; i++) run.step(true, 0.1, false);
+      }
+    } finally {
+      run.dispose();
+    }
+  },
+);
 
 it.each([10, 60, 110])(
   'honors movement %i ms into successive 120 ms frames',

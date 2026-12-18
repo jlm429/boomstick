@@ -1,15 +1,19 @@
 import { act, render } from '@testing-library/react';
-import type { PropsWithChildren } from 'react';
-import { PerspectiveCamera } from 'three';
+import { useLayoutEffect, type PropsWithChildren, type Ref } from 'react';
+import { Group, PerspectiveCamera } from 'three';
 import { expect, it, vi } from 'vitest';
 import { createTouchInputState } from '../game/input';
 import type { EncounterState } from '../game/encounter';
 import { canPlayerAct, useAppStore, type Stage } from '../game/store';
-import { TRAINING_ZOMBIE_SPAWNS, type TrainingZombieId } from '../game/zombie';
+import * as zombie from '../game/zombie';
 import { GameViewport } from './GameViewport';
 import { reportRuntimeDiagnostics } from './runtimeDiagnostics';
 
-let sample: (state: { clock: { elapsedTime: number } }, delta: number) => void;
+type Frame = (state: { clock: { elapsedTime: number } }, delta: number) => void;
+const frames = new Set<Frame>();
+const sample: Frame = (state, delta) => {
+  for (const frame of frames) frame(state, delta);
+};
 const gl = {
   domElement: document.createElement('canvas'),
   getContext: () => ({ isContextLost: () => false }),
@@ -23,21 +27,41 @@ vi.mock('@react-three/fiber', () => ({
     scene: { children: [1, 2] },
     size: { width: 320, height: 568 },
   }),
-  useFrame: (callback: typeof sample) => {
-    sample = callback;
+  useFrame(callback: Frame) {
+    useLayoutEffect(() => {
+      frames.add(callback);
+      return () => {
+        frames.delete(callback);
+      };
+    }, [callback]);
   },
 }));
 const physics = vi.fn<(props: PropsWithChildren) => React.ReactNode>(() => null);
 vi.mock('@react-three/rapier', () => ({
   Physics: (props: PropsWithChildren) => physics(props),
   useRapier: () => ({}),
+  useBeforePhysicsStep: vi.fn(),
+  RigidBody: ({ ref }: { ref: Ref<HTMLDivElement> }) => <div ref={ref} data-testid="corpse" />,
 }));
 vi.mock('./Arena', () => ({ ArenaVisuals: () => null, ArenaColliders: () => null }));
-vi.mock('./Zombie', () => ({ ZombieAssetWarmup: () => null }));
-vi.mock('./zombieAssets', () => ({ preloadZombieAssets: vi.fn() }));
+vi.mock('./Zombie', async (original) => ({
+  ...(await original<typeof import('./Zombie')>()),
+  ZombieAssetWarmup: () => null,
+}));
+vi.mock('@react-three/drei', () => ({ useFBX: vi.fn() }));
+vi.mock('./zombieAssets', () => ({
+  ZOMBIE_ASSET_URLS: {},
+  preloadZombieAssets: vi.fn(),
+  createZombieModelInstance: () => new Group(),
+  prepareZombieAnimationClips: () => [],
+  disposeZombieModelInstance: vi.fn(),
+}));
+vi.mock('./AudioContext', () => ({ useEffectAudio: () => ({ stop: vi.fn() }) }));
+vi.mock('./zombieObstacleProbe', () => ({ createZombieObstacleProbe: () => ({}) }));
+vi.mock('./ZombieFootContact', () => ({ ZombieFootContact: () => null }));
+vi.mock('./ImpactParticles', () => ({ ImpactParticles: () => null }));
 vi.mock('./Cistern', () => ({ Cistern: () => null }));
 let encounter: (state: EncounterState) => void;
-let expire: (id: TrainingZombieId) => boolean;
 vi.mock('./CombatScene', () => ({
   CombatScene: ({ onEncounterStateChange }: { onEncounterStateChange: typeof encounter }) => {
     encounter = onEncounterStateChange;
@@ -46,13 +70,6 @@ vi.mock('./CombatScene', () => ({
   TargetColliders: () => null,
 }));
 vi.mock('./Player', () => ({ Player: () => null }));
-vi.mock('./TrainingZombieEncounter', () => ({
-  TrainingZombieEncounter: ({ onZombieRemoved }: { onZombieRemoved: typeof expire }) => {
-    expire = onZombieRemoved;
-    return null;
-  },
-}));
-
 function createViewport(onEncounterStateChange: (state: EncounterState) => void = vi.fn()) {
   const input = createTouchInputState();
   return (stage: Stage, runId: number, active = true) => (
@@ -135,43 +152,46 @@ it.each(['resume', 'restart', 'exit'])(
     });
     const scene = () => viewport(state().stage, state().runId, canPlayerAct(state()));
     const view = render(scene());
-    vi.useFakeTimers();
+    const tick = () => act(() => sample({ clock: { elapsedTime: 0 } }, 0.1));
+    const corpses = () => view.queryAllByTestId('corpse');
+    vi.spyOn(zombie, 'createZombieState').mockReturnValue({ health: 0, dead: true });
+    vi.spyOn(zombie, 'createZombieBehaviorState')
+      .mockReturnValueOnce({ mode: 'dead', elapsed: zombie.ZOMBIE_CORPSE_SECONDS - 0.15 })
+      .mockReturnValue({ mode: 'dead', elapsed: zombie.ZOMBIE_CORPSE_SECONDS - 0.05 });
     try {
       act(() => encounter({ phase: 'zombie' }));
-      for (const { id } of TRAINING_ZOMBIE_SPAWNS.slice(0, 4)) expect(expire(id)).toBe(true);
-      expect(complete).not.toHaveBeenCalled();
-      const last = TRAINING_ZOMBIE_SPAWNS[4].id;
-      const finalFrame = vi.fn(() => expire(last));
-      requestAnimationFrame(finalFrame);
+      expect(corpses()).toHaveLength(5);
+      tick();
+      expect(corpses()).toHaveLength(1);
+      const last = corpses()[0];
       state().pause();
-      act(() => {
-        vi.advanceTimersToNextFrame();
-      });
-      expect(finalFrame).toHaveLastReturnedWith(false);
+      tick();
+      expect(corpses()).toEqual([last]);
       expect(complete).not.toHaveBeenCalled();
-      view.rerender(scene());
       if (action === 'resume') {
+        view.rerender(scene());
+        tick();
+        expect(corpses()).toEqual([last]);
         state().beginTouchPlay();
         view.rerender(scene());
-        requestAnimationFrame(finalFrame);
-        act(() => {
-          vi.advanceTimersToNextFrame();
-        });
-        expect(finalFrame).toHaveLastReturnedWith(true);
-        expect(state().phase).toBe('training-complete');
-        expect(expire(last)).toBe(false);
-        expect(complete).toHaveBeenCalledOnce();
+      } else if (action === 'restart') {
+        state().restart();
+        state().beginTouchPlay();
+        tick();
+        view.rerender(scene());
       } else {
-        if (action === 'restart') {
-          state().restart();
-          state().beginTouchPlay();
-        } else state().showMainMenu();
-        expect(expire(last)).toBe(false);
-        expect(complete).not.toHaveBeenCalled();
+        state().showMainMenu();
+        tick();
+        view.unmount();
       }
+      tick();
+      tick();
+      expect(corpses()).toHaveLength(0);
+      expect(complete).toHaveBeenCalledTimes(action === 'resume' ? 1 : 0);
+      if (action === 'resume') expect(state().phase).toBe('training-complete');
     } finally {
-      vi.useRealTimers();
       view.unmount();
+      vi.restoreAllMocks();
       physics.mockReset();
       useAppStore.setState(useAppStore.getInitialState());
     }

@@ -194,16 +194,15 @@ export async function loadCistern(
       update({ ...consumeRound(weapon), isCoolingDown: true });
       const contact = world.fire(player, gate.alive);
       const { volume, pan } = bossAudio(player, gate.position);
-      if (contact.hitSwitch && gate.release()) {
+      const released = contact.hitSwitch && gate.release();
+      const damaged = contact.hitMonster && gate.hit(contact.hitMonster);
+      if (released || damaged) {
         onBossChange(gate.status);
         onLevelHit();
-        weaponAudio.playImpact('light', contact.distance ?? 1);
-        if (gate.alive) recordings.play('monster_scream', 1.14, pan);
-      } else if (contact.hitMonster && gate.hit(contact.hitMonster)) {
-        onBossChange(gate.status);
-        if (!gate.alive) recordings.stopMovement();
-        recordings.play('monster_scream', 0.67 + 0.33 * volume, pan);
-        onLevelHit();
+        if (released) weaponAudio.playImpact('light', contact.distance ?? 1);
+        if (damaged && !gate.alive) recordings.stopMovement();
+        if (damaged || gate.alive)
+          recordings.play('monster_scream', released ? 1.14 : 0.67 + 0.33 * volume, pan);
       } else if (contact.distance !== undefined) {
         weaponAudio.playImpact('wall', contact.distance);
       }
